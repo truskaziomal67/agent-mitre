@@ -23,6 +23,7 @@ Procedura:
    Jeśli na stdout jest dodatkowy tekst poza obiektem JSON, wczytaj tylko pierwszy obiekt i wspomnij o tym w odpowiedzi.
    - Domyślnie opis NIE opuszcza komputera. Dodaj `--ai` (opis idzie do API Anthropic) wyłącznie, gdy użytkownik wprost o to poprosił lub na to zezwolił w tym zadaniu. Brak wzmianki to brak zgody. Jeśli `--ai` jest potrzebne, a zgody nie ma, nie pytaj w trakcie: zrób analizę offline i zaproponuj `--ai` w odpowiedzi.
    - Zanotuj użyty tryb (offline albo z --ai) do sekcji 15.
+   - Tryb offline ma niską czułość (pomiar na niewidzianych opisach: ok. 17% oczekiwanych technik, wobec ok. 94% z `--ai`). Gdy używasz offline, traktuj wynik jako punkt wyjścia: sam przeczytaj opis i dopisz techniki, które opis wyraźnie uzasadnia, a narzędzie ich nie zwróciło (z cytatem i pewnością „średnia”), oraz odrzuć nietrafne; w odpowiedzi i w sekcji 15 napisz, że mapowanie offline wymaga weryfikacji, i zaproponuj `--ai`, jeśli opis nie jest poufny.
 3. CAPEC, CWE, D3FEND dla techniki o pewności wysokiej i średniej (nie dla niskiej):
    `cd ~/Documents/"koło cyber" && python3 -I narzedzia/baza_wiedzy.py --techniki T1566.001,T1078,...`
    Narzędzie wysyła na zewnątrz tylko ID technik (API D3FEND, z cache), nigdy opisu incydentu. Zwraca wzorce CAPEC z powiązanymi CWE oraz środki D3FEND.
