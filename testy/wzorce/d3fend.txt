@@ -1,0 +1,3 @@
+D3-MFA Multi-factor Authentication
+Requiring proof of two or more pieces of evidence in order to authenticate a user.
+[kod wyjścia 0]

@@ -1,0 +1,11 @@
+CVE-2023-27997 | Fortinet FortiOS and FortiProxy SSL-VPN | Fortinet FortiOS and FortiProxy SSL-VPN Heap-Based Buffer Overflow Vulnerability | dodano 2023-06-13 | ransomware: Known
+CVE-2020-12812 | Fortinet FortiOS | Fortinet FortiOS SSL VPN Improper Authentication Vulnerability | dodano 2021-11-03 | ransomware: Known
+CVE-2018-13379 | Fortinet FortiOS | Fortinet FortiOS SSL VPN Path Traversal Vulnerability | dodano 2021-11-03 | ransomware: Known
+CVE-2021-27860 | FatPipe WARP, IPVPN, and MPVPN software | FatPipe WARP, IPVPN, and MPVPN Configuration Upload exploit | dodano 2022-01-10 | ransomware: Unknown
+CVE-2019-5591 | Fortinet FortiOS | Fortinet FortiOS Default Configuration Vulnerability | dodano 2021-11-03 | ransomware: Known
+CVE-2021-20016 | SonicWall SSLVPN SMA100 | SonicWall SSLVPN SMA100 SQL Injection Vulnerability | dodano 2021-11-03 | ransomware: Known
+CVE-2021-44168 | Fortinet FortiOS | Fortinet FortiOS Arbitrary File Download | dodano 2021-12-10 | ransomware: Unknown
+CVE-2018-13382 | Fortinet FortiOS and FortiProxy | Fortinet FortiOS and FortiProxy Improper Authorization | dodano 2022-01-10 | ransomware: Known
+CVE-2018-13383 | Fortinet FortiOS and FortiProxy | Fortinet FortiOS and FortiProxy Out-of-bounds Write | dodano 2022-01-10 | ransomware: Known
+CVE-2018-0125 | Cisco VPN Routers | Cisco VPN Routers Remote Code Execution Vulnerability | dodano 2022-03-25 | ransomware: Unknown
+[kod wyjścia 0]

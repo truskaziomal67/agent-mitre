@@ -1,0 +1,7 @@
+CWE-502: Deserialization of Untrusted Data [Base]
+The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.
+
+CWE-798: Use of Hard-coded Credentials [Base]
+The product contains hard-coded credentials, such as a password or cryptographic key.
+
+[kod wyjścia 0]

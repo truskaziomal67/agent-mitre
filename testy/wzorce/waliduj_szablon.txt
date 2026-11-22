@@ -1,0 +1,118 @@
+BŁĄD: Znacznik szablonu nie został wypełniony: <KRÓTKI TYTUŁ INCYDENTU>
+BŁĄD: Znacznik szablonu nie został wypełniony: <klient lub „Audyt wewnętrzny”>
+BŁĄD: Znacznik szablonu nie został wypełniony: <RRRR-MM-DD>
+BŁĄD: Znacznik szablonu nie został wypełniony: <3–5 zdań: co się stało, główna przyczyna, skutek, ocena ogó
+BŁĄD: Znacznik szablonu nie został wypełniony: <liczba>
+BŁĄD: Znacznik szablonu nie został wypełniony: <liczba>
+BŁĄD: Znacznik szablonu nie został wypełniony: <liczba>
+BŁĄD: Znacznik szablonu nie został wypełniony: <liczba>
+BŁĄD: Znacznik szablonu nie został wypełniony: <np. poufność, integralność, dostępność>
+BŁĄD: Znacznik szablonu nie został wypełniony: <wysokie / średnie / niskie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <3 pozycje, odwołania do nr ustaleń i działań>
+BŁĄD: Znacznik szablonu nie został wypełniony: <incydent, systemy i procesy, których dotyczy>
+BŁĄD: Znacznik szablonu nie został wypełniony: <zdarzenie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / do potwierdzenia>
+BŁĄD: Znacznik szablonu nie został wypełniony: <data i godzina>
+BŁĄD: Znacznik szablonu nie został wypełniony: <termin>
+BŁĄD: Znacznik szablonu nie został wypełniony: <wykonane / planowane / nie dotyczy>
+BŁĄD: Znacznik szablonu nie został wypełniony: <rola>
+BŁĄD: Znacznik szablonu nie został wypełniony: <taktyka>
+BŁĄD: Znacznik szablonu nie został wypełniony: <Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <nazwa>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat>
+BŁĄD: Znacznik szablonu nie został wypełniony: <wysoka/średnia/niska>
+BŁĄD: Znacznik szablonu nie został wypełniony: <lista>
+BŁĄD: Znacznik szablonu nie został wypełniony: <Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <CAPEC-nnn Nazwa>
+BŁĄD: Znacznik szablonu nie został wypełniony: <poziom>
+BŁĄD: Znacznik szablonu nie został wypełniony: <CWE-nnn Nazwa>
+BŁĄD: Znacznik szablonu nie został wypełniony: <słabości procesowych/konfiguracyjnych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <co stwierdzono, z cytatem z opisu>
+BŁĄD: Znacznik szablonu nie został wypełniony: <np. A.8.5, klauzula 6.1.2>
+BŁĄD: Znacznik szablonu nie został wypełniony: <NZ-W / NZ-M / UW>
+BŁĄD: Znacznik szablonu nie został wypełniony: <Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <P, I...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <krytyczne/wysokie/średnie/niskie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <x.y>
+BŁĄD: Znacznik szablonu nie został wypełniony: <nazwa>
+BŁĄD: Znacznik szablonu nie został wypełniony: <zgodne / częściowo / niezgodne / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <powód, nr ustalenia>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi, czas wykrycia>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ocena>
+BŁĄD: Znacznik szablonu nie został wypełniony: <uwagi>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ryzyko>
+BŁĄD: Znacznik szablonu nie został wypełniony: <1–5>
+BŁĄD: Znacznik szablonu nie został wypełniony: <1–5>
+BŁĄD: Znacznik szablonu nie został wypełniony: <poziom>
+BŁĄD: Znacznik szablonu nie został wypełniony: <A.x.y>
+BŁĄD: Znacznik szablonu nie został wypełniony: <czy należy zaktualizować ocenę ryzyka (6.1.2), plan postępo
+BŁĄD: Znacznik szablonu nie został wypełniony: <D3-xxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <nazwa>
+BŁĄD: Znacznik szablonu nie został wypełniony: <taktyka>
+BŁĄD: Znacznik szablonu nie został wypełniony: <Txxxx>
+BŁĄD: Znacznik szablonu nie został wypełniony: <A.x.y>
+BŁĄD: Znacznik szablonu nie został wypełniony: <D?>
+BŁĄD: Znacznik szablonu nie został wypełniony: <działanie>
+BŁĄD: Znacznik szablonu nie został wypełniony: <U1>
+BŁĄD: Znacznik szablonu nie został wypełniony: <natychmiast 0–7 dni / 1–3 mies. / 3–12 mies.>
+BŁĄD: Znacznik szablonu nie został wypełniony: <rola>
+BŁĄD: Znacznik szablonu nie został wypełniony: <jak sprawdzić>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <linia z >
+BŁĄD: Znacznik szablonu nie został wypełniony: <lista luk w wiedzy>
+BŁĄD: Znacznik szablonu nie został wypełniony: <pełny opis, jedno zdanie w punkcie>
+BŁĄD: Pole „Data audytu” nie ma formatu RRRR-MM-DD.
+BŁĄD: Sekcja 7: U1 ma klasyfikację „<NZ-W / NZ-M / UW>” (dozwolone: NZ-W, NZ-M, UW).
+BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Niezgodności większe”.
+BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Niezgodności mniejsze”.
+BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Uwagi”.
+BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Techniki ATT&CK zmapowane”.
+BŁĄD: Sekcja 4: <Txxxx> ma pewność „<wysoka/średnia/niska>” (wysoka/średnia/niska).
+BŁĄD: Sekcja 6: aspekt P ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+BŁĄD: Sekcja 6: aspekt I ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+BŁĄD: Sekcja 6: aspekt D ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+BŁĄD: Sekcja 6: aspekt A ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+BŁĄD: Sekcja 6: aspekt R ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+BŁĄD: Sekcja 6: aspekt N ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych).
+OSTRZEŻENIE: Sekcja 12: 1 środków D3FEND (zalecane 6–12).
+
+Wynik: 114 błędów, 1 ostrzeżeń → NIE ZAPISUJ, popraw
+[kod wyjścia 1]

@@ -1,0 +1,80 @@
+### T1566.001
+**CAPEC (wzorce ataku):**
+| ID | Nazwa | Dotkliwość | Prawdopodobieństwo | Dopasowanie |
+|---|---|---|---|---|
+| CAPEC-163 | Spear Phishing | High | High | bezpośrednie |
+| CAPEC-98 | Phishing | Very High | High | nadrzędna technika T1566 |
+**CWE (powiązane słabości, z CAPEC):**
+| ID | Nazwa |
+|---|---|
+| CWE-451 | User Interface (UI) Misrepresentation of Critical Information |
+**D3FEND (środki obronne):**
+| ID | Nazwa | Taktyka obrony | Artefakty |
+|---|---|---|---|
+| D3-DI | Data Inventory | Model | Document File |
+| D3-FE | File Encryption | Harden | File |
+| D3-APCA | Application Protocol Command Analysis | Detect | Network Traffic |
+| D3-CSPP | Client-server Payload Profiling | Detect | Network Traffic |
+| D3-DA | Dynamic Analysis | Detect | Document File |
+| D3-EFA | Emulated File Analysis | Detect | Document File |
+| D3-CF | Content Filtering | Isolate | File |
+| D3-CM | Content Modification | Isolate | File |
+| D3-CQ | Content Quarantine | Isolate | File |
+| D3-EF | Email Filtering | Isolate | Email |
+| D3-DF | Decoy File | Deceive | File |
+| D3-ER | Email Removal | Evict | Email |
+| D3-FEV | File Eviction | Evict | File |
+| D3-RE | Restore Email | Restore | Email |
+| D3-RF | Restore File | Restore | File |
+
+### T1078
+**CAPEC (wzorce ataku):**
+| ID | Nazwa | Dotkliwość | Prawdopodobieństwo | Dopasowanie |
+|---|---|---|---|---|
+| CAPEC-560 | Use of Known Domain Credentials | High | High | bezpośrednie |
+**CWE (powiązane słabości, z CAPEC):**
+| ID | Nazwa |
+|---|---|
+| CWE-522 | Insufficiently Protected Credentials |
+| CWE-307 | Improper Restriction of Excessive Authentication Attempts |
+| CWE-308 | Use of Single-factor Authentication |
+| CWE-309 | Use of Password System for Primary Authentication |
+| CWE-262 | Not Using Password Aging |
+| CWE-263 | Password Aging with Long Expiration |
+| CWE-654 | Reliance on a Single Factor in a Security Decision |
+| CWE-1273 | Device Unlock Credential Sharing |
+**D3FEND (środki obronne):**
+| ID | Nazwa | Taktyka obrony | Artefakty |
+|---|---|---|---|
+| D3-AM | Access Modeling | Model | User Account |
+| D3-AA | Agent Authentication | Harden | User Account |
+| D3-CDP | Change Default Password | Harden | User Account |
+| D3-DAM | Domain Account Monitoring | Detect | Domain User Account |
+| D3-LAM | Local Account Monitoring | Detect | Local User Account |
+| D3-UAP | User Account Permissions | Isolate | User Account |
+| D3-AL | Account Locking | Evict | User Account |
+| D3-RUAA | Restore User Account Access | Restore | User Account |
+| D3-ULA | Unlock Account | Restore | User Account |
+
+### T1213.004
+**CAPEC (wzorce ataku):**
+| ID | Nazwa | Dotkliwość | Prawdopodobieństwo | Dopasowanie |
+|---|---|---|---|---|
+| CAPEC-150 | Collect Data from Common Resource Locations | Medium | - | nadrzędna technika T1213 |
+**CWE (powiązane słabości, z CAPEC):**
+| ID | Nazwa |
+|---|---|
+| CWE-552 | Files or Directories Accessible to External Parties |
+| CWE-1258 | Exposure of Sensitive System Information Due to Uncleared Debug Information |
+| CWE-1266 | Improper Scrubbing of Sensitive Data from Decommissioned Device |
+| CWE-1272 | Sensitive Information Uncleared Before Debug/Power State Transition |
+(Pominięto 3 CWE dotyczących sprzętu/układów; nie odnoszą się do danych ani oprogramowania.)
+**D3FEND (środki obronne, z techniki nadrzędnej T1213: dla T1213.004 D3FEND nie podaje własnych):**
+| ID | Nazwa | Taktyka obrony | Artefakty |
+|---|---|---|---|
+| D3-DI | Data Inventory | Model | Database |
+| D3-NRAM | Network Resource Access Mediation | Isolate | Network Resource |
+| D3-DNR | Decoy Network Resource | Deceive | Network Resource |
+| D3-RD | Restore Database | Restore | Database |
+
+[kod wyjścia 0]
