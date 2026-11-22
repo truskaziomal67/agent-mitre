@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Wyszukiwarka technik MITRE ATT&CK (lokalna kopia STIX) pod kątem objawów incydentów.
 
-Użycie:
-  mitre_szukaj.py "szyfrowanie plików żądanie okupu"      # szukanie po słowach (EN lepiej)
+Użycie (szukanie po opisie objawów: ../mitre.sh -s "opis" albo mitre-incydent-raport/incydent.sh):
   mitre_szukaj.py --id T1486                               # szczegóły techniki
   mitre_szukaj.py --taktyka persistence                    # lista technik taktyki
   mitre_szukaj.py --zapisz-pdf temat < audyt.md            # audyt (Markdown ze stdin) -> TYLKO PDF w audtyt/
@@ -165,18 +164,8 @@ def wczytaj():
     return tech
 
 
-def punktuj(t, slowa):
-    tekst_n = t["nazwa"].lower()
-    tekst = (t["opis"] + " " + t["detekcja"]).lower()
-    s = 0
-    for w in slowa:
-        s += 5 * tekst_n.count(w) + tekst.count(w)
-    return s
-
-
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("zapytanie", nargs="?", default="")
     p.add_argument("--id")
     p.add_argument("--taktyka")
     p.add_argument("-n", type=int, default=10)
@@ -200,13 +189,7 @@ def main():
                 print(f"{t['id']:<12}{t['nazwa']}")
         return
 
-    slowa = [w for w in re.findall(r"\w+", a.zapytanie.lower()) if len(w) > 2]
-    if not slowa:
-        p.error("podaj zapytanie, --id lub --taktyka")
-    wyniki = sorted(((punktuj(t, slowa), t) for t in tech), key=lambda x: -x[0])[: a.n]
-    for s, t in wyniki:
-        if s:
-            print(f"{t['id']:<12}{t['nazwa']}  [{', '.join(t['taktyki'])}]  (trafność {s})")
+    p.error("podaj --id, --taktyka albo --zapisz-pdf (szukanie po opisie: mitre.sh -s lub mitre-incydent-raport/incydent.sh)")
 
 
 if __name__ == "__main__":

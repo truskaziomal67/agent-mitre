@@ -1,6 +1,6 @@
 # Punkt 1: prompty do przeszukiwania MITRE ATT&CK pod kątem objawów incydentów cyber
 
-Używaj z lokalną bazą (`narzedzia/mitre_szukaj.py`) albo wklej do dowolnego LLM. W `{...}` wstaw swoje dane.
+Używaj z lokalną bazą (`mitre.sh -s "opis"` albo `narzedzia/mitre_szukaj.py --id Txxxx`) albo wklej do dowolnego LLM. W `{...}` wstaw swoje dane.
 Zasada ogólna: **objaw → hipotezy technik → dowody do potwierdzenia → detekcja/reakcja**.
 
 ## Prompt bazowy (uniwersalny)
@@ -69,6 +69,6 @@ Zmapuj na Initial Access, Execution, Defense Evasion. Wskaż artefakty i reguły
 
 ```
 Wyodrębnij z opisu incydentu 3–6 słów kluczowych po angielsku (nazwy narzędzi, zachowania, artefakty).
-Uruchom: python3 narzedzia/mitre_szukaj.py "<słowa>" oraz dla najlepszych trafień --id Txxxx.
+Uruchom: ./mitre.sh -s "<opis objawów>" oraz dla najlepszych trafień python3 narzedzia/mitre_szukaj.py --id Txxxx.
 Porównaj opis techniki i sekcję detekcji z objawami; odrzuć trafienia niepasujące. Raportuj tylko to, co potwierdza baza.
 ```
