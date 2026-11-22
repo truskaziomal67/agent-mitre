@@ -78,8 +78,17 @@ def cwe_baza():
         return {}
     return {w.get("ID"): {
         "id": w.get("ID"), "nazwa": w.get("Name"), "abstrakcja": w.get("Abstraction"),
-        "opis": tekst(w.find("n:Description", ns))[:400],
+        "opis": tekst(w.find("n:Description", ns))[:400], "sprzetowa": _cwe_sprzetowa(w, ns),
     } for w in root.iter("{%s}Weakness" % ns["n"])}
+
+
+def _cwe_sprzetowa(w, ns):
+    """Słabość sprzętowa wg danych CWE: któraś technologia (Name/Class) zawiera 'hardware' albo 'system on chip'."""
+    for t in w.findall("n:Applicable_Platforms/n:Technology", ns):
+        opis = ((t.get("Name") or "") + " " + (t.get("Class") or "")).lower()
+        if "hardware" in opis or "system on chip" in opis:
+            return True
+    return False
 
 
 def cwe_nazwa(i):
@@ -242,7 +251,19 @@ def raport_technik(techniki, json_out):
                 if c not in cwe_ids:
                     cwe_ids.append(c)
         d3, blad = d3fend_dla_techniki(t)
-        wynik[t] = {"capec": capec, "cwe": [{"id": "CWE-" + c, "nazwa": cwe_nazwa(c)} for c in cwe_ids[:8]], "d3fend": d3, "d3fend_blad": blad}
+        zrodlo_d3 = t
+        if not d3 and "." in t:  # podtechnika bez środków: użyj środków techniki nadrzędnej i zaznacz to w raporcie
+            rodzic = t.split(".")[0]
+            d3_rodzica, blad_rodzica = d3fend_dla_techniki(rodzic)
+            if d3_rodzica:
+                d3, blad, zrodlo_d3 = d3_rodzica, None, rodzic
+        # CWE sprzętowe (np. rejestry układów) nie dotyczą ataków na dane i oprogramowanie: pomijane, gdy są inne CWE
+        cwe_wszystkie = [c for c in cwe_ids if c in cwe_baza()] + [c for c in cwe_ids if c not in cwe_baza()]
+        cwe_prog = [c for c in cwe_wszystkie if not cwe_baza().get(c, {}).get("sprzetowa")]
+        cwe_uzyte = cwe_prog or cwe_wszystkie
+        pominiete_sprz = len(cwe_wszystkie) - len(cwe_prog) if cwe_prog else 0
+        wynik[t] = {"capec": capec, "cwe": [{"id": "CWE-" + c, "nazwa": cwe_nazwa(c)} for c in cwe_uzyte[:8]],
+                    "cwe_pominiete_sprzetowe": pominiete_sprz, "d3fend": d3, "d3fend_blad": blad, "d3fend_zrodlo": zrodlo_d3}
     if json_out:
         return json.dumps(wynik, ensure_ascii=False, indent=1)
     out = []
@@ -255,10 +276,13 @@ def raport_technik(techniki, json_out):
             out.append("**CAPEC:** brak mapowania na tę technikę w CAPEC")
         if w["cwe"]:
             out.append("**CWE (powiązane słabości, z CAPEC):**\n" + md_tab(["ID", "Nazwa"], [[c["id"], c["nazwa"]] for c in w["cwe"]]))
+            if w["cwe_pominiete_sprzetowe"]:
+                out.append(f"(Pominięto {w['cwe_pominiete_sprzetowe']} CWE dotyczących sprzętu/układów; nie odnoszą się do danych ani oprogramowania.)")
         else:
             out.append("**CWE:** brak powiązań (technika behawioralna, bez konkretnej słabości w oprogramowaniu)")
         if w["d3fend"]:
-            out.append("**D3FEND (środki obronne):**\n" + md_tab(["ID", "Nazwa", "Taktyka obrony", "Artefakty"],
+            zr = w["d3fend_zrodlo"]
+            out.append(f"**D3FEND (środki obronne{'' if zr == t else ', z techniki nadrzędnej ' + zr + ': dla ' + t + ' D3FEND nie podaje własnych'}):**\n" + md_tab(["ID", "Nazwa", "Taktyka obrony", "Artefakty"],
                        [[d["id"], d["nazwa"], d["taktyka"], ", ".join(d["artefakty"])] for d in w["d3fend"]]))
         else:
             out.append("**D3FEND:** " + (w["d3fend_blad"] or "brak środków dla tej techniki"))
