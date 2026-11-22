@@ -39,6 +39,8 @@ Najważniejsze działania (priorytet 1): <3 pozycje, odwołania do nr ustaleń i
 |---|---|---|
 | 1 | <zdarzenie> | <cytat> |
 
+- Dane osobowe w incydencie: <tak / nie / do potwierdzenia>. Jeśli tak lub do potwierdzenia: moment stwierdzenia naruszenia <data i godzina>, termin zgłoszenia do UODO (art. 33 RODO, 72 godziny) <termin>, status zgłoszenia <wykonane / planowane / nie dotyczy>, decyzję podejmuje <rola>.
+
 ## 4. Analiza techniczna MITRE ATT&CK
 | Taktyka | ID | Technika | Dowód w opisie | Pewność |
 |---|---|---|---|---|
@@ -124,7 +126,7 @@ Wybrane środki D3FEND dla zmapowanych technik (po taktykach obrony: Harden, Det
 - Raport powstał wyłącznie na podstawie opisu incydentu; nie jest analizą powłamaniową logów, dysków ani ruchu sieciowego, ani certyfikacyjnym audytem SZBI.
 - Mapowanie na ATT&CK, CAPEC, CWE, D3FEND i ocenę zgodności wykonał model językowy z użyciem publicznych baz; ID zweryfikowano w bazach, numery zabezpieczeń ISO wg listy roboczej. CAPEC i CWE opisują ogólne wzorce i słabości, a nie potwierdzoną przyczynę tego incydentu. Wynik wymaga weryfikacji przez audytora.
 - Wersje i daty pobrania baz: <linia z `baza_wiedzy.py --status-danych`>.
-- Tryb analizy: <offline albo z --ai (opis wysłany do API Anthropic za zgodą użytkownika)>.
+- Tryb analizy: <offline (opis nie opuścił komputera; rekomendacje AI nie były generowane, można je włączyć flagą --ai za zgodą użytkownika) albo z --ai (opis wysłany do API Anthropic za zgodą użytkownika)>.
 - Do potwierdzenia: <lista luk w wiedzy>.
 
 ## Zatwierdzenie

@@ -64,6 +64,22 @@ def zbiory_id():
     return z
 
 
+def d3_dozwolone_dla_technik(techniki):
+    """(zbiór D3-ID zwróconych przez narzędzie dla podanych technik lub ich technik nadrzędnych, techniki bez cache).
+    Źródło: dane/cache-d3fend/<T>.json zapisywane przez baza_wiedzy.py --techniki."""
+    dozwolone, brak = set(), []
+    for t in techniki:
+        znalezione = False
+        for klucz in {t, t.split(".")[0]}:
+            f = DANE / "cache-d3fend" / (klucz + ".json")
+            if f.exists():
+                znalezione = True
+                dozwolone |= set(re.findall(r'"(D3-[A-Z0-9]+)"', f.read_text(encoding="utf-8", errors="replace")))
+        if not znalezione:
+            brak.append(t)
+    return dozwolone, brak
+
+
 def dziel_sekcje(md):
     """{numer: tekst} dla '## N. ...' oraz klucze 'zatw', 'dodatek'."""
     s, klucz, buf = {}, None, []
@@ -185,6 +201,18 @@ def waliduj(md):
     sprawdz("CWE", re.findall(r"\bCWE-(\d+)\b", md), "CWE")
     sprawdz("D3", re.findall(r"\bD3-[A-Z0-9]+\b", md), "D3FEND")
     sprawdz("A", re.findall(r"\bA\.([5-8]\.\d{1,2})\b", md), "Zabezpieczenie A.")
+    # pochodzenie środków D3FEND z sekcji 12: powinny wynikać z wyniku narzędzia dla technik audytu (ostrzeżenie, nie błąd)
+    d3_s12 = sorted(set(re.findall(r"\bD3-[A-Z0-9]+\b", s.get(12, ""))))
+    if d3_s12 and t4:
+        dozw, brak_cache = d3_dozwolone_dla_technik(t4)
+        if brak_cache:
+            w.ostrzez("Sekcja 12: pominięto kontrolę pochodzenia środków D3FEND (brak wyniku narzędzia w cache dla: "
+                      + ", ".join(brak_cache) + "); uruchom baza_wiedzy.py --techniki dla tych technik.")
+        else:
+            for d in d3_s12:
+                if d not in dozw:
+                    w.ostrzez(f"Sekcja 12: {d} nie wynika z wyniku D3FEND dla technik z sekcji 4; jeśli dobrany ręcznie, "
+                              "uzasadnij to w opisie albo zastąp środkiem zwróconym przez narzędzie.")
     # A.x.y z innej sekcji niż A.5–A.8 (np. A.9.1) jest błędem
     for x in sorted(set(re.findall(r"\bA\.(\d+\.\d+)\b", md))):
         if not x.startswith(("5.", "6.", "7.", "8.")):
@@ -218,6 +246,10 @@ def waliduj(md):
     for r in plan:
         if len(r) >= 6 and not re.search(r"natychmiast|mies", r[3]):
             w.ostrzez(f"{r[0]}: priorytet/termin „{r[3]}” poza wzorcem szablonu.")
+
+    # RODO: sekcja 3 powinna mówić, czy w incydencie są dane osobowe (termin zgłoszenia 72 h jest krótki)
+    if "dane osobowe" not in s.get(3, "").lower():
+        w.ostrzez("Sekcja 3: brak linii „Dane osobowe w incydencie” (tak/nie/do potwierdzenia, termin 72 h z art. 33 RODO).")
 
     # 7. Sekcje 6 i 12
     asp = wiersze(s.get(6, ""))
