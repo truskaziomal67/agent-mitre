@@ -1,0 +1,31 @@
+{
+  "reguly": [
+    {
+      "id": "R-VPN1",
+      "nazwa": "logowanie VPN z niedozwolonego kraju",
+      "wlaczona": false
+    },
+    {
+      "id": "R-VPN2",
+      "nazwa": "logowanie VPN poza godzinami pracy",
+      "wlaczona": false
+    },
+    {
+      "id": "R-VPN3",
+      "nazwa": "niemożliwa podróż (impossible travel)",
+      "wlaczona": false
+    },
+    {
+      "id": "R-NET1",
+      "nazwa": "skanowanie wewnętrzne z puli VPN",
+      "wlaczona": false
+    },
+    {
+      "id": "R-NET2",
+      "nazwa": "masowa zmiana nazw plików przez SMB",
+      "wlaczona": false
+    }
+  ],
+  "alerty_do_soc_24x7": false,
+  "automatyczna_blokada_konta_i_sesji": false
+}

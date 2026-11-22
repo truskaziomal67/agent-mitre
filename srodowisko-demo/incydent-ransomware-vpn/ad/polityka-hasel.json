@@ -1,0 +1,7 @@
+{
+  "min_dlugosc": 8,
+  "zlozonosc": true,
+  "sprawdzanie_wyciekow": false,
+  "zakaz_ponownego_uzycia_hasla_prywatnego": false,
+  "blokada_po_nieudanych": 0
+}

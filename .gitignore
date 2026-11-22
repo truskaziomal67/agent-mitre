@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+# bazy pobierane z internetu (odtwarzalne: python3 -I narzedzia/baza_wiedzy.py --aktualizuj)
+dane/enterprise-attack.json
+dane/capec.xml
+dane/cwe.xml
+dane/cisa-kev.json
+dane/d3fend.json
+dane/cache-d3fend/
+# gotowe audyty (PDF) mogą dotyczyć prawdziwych incydentów - nie commitować
+audtyt/*.pdf

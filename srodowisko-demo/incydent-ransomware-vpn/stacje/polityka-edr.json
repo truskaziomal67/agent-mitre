@@ -1,0 +1,7 @@
+{
+  "edr_anty_ransomware": false,
+  "tryb_blokowania": "audit",
+  "pokrycie_serwerow_proc": 60,
+  "asr_wlaczone": false,
+  "alert_zapis_exe_do_admin_share": false
+}

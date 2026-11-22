@@ -1,0 +1,16 @@
+# Bramka pocztowa mail-gw (Postfix, uproszczona konfiguracja ćwiczebna)
+myhostname = mail-gw.firma.example
+smtpd_recipient_restrictions = permit_mynetworks, reject_unauth_destination
+
+# Weryfikacja nadawcy
+spf_check = off
+dkim_verify = off
+dmarc_policy_enforcement = off
+
+# Załączniki i nowi nadawcy
+attachment_filter = off
+blocked_attachment_extensions =
+archive_scan = off
+sandbox_detonation = off
+quarantine_new_sender_domains = off
+external_sender_banner = off

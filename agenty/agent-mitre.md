@@ -1,0 +1,1 @@
+/home/kacper/.claude/agents/agent-mitre.md

@@ -1,0 +1,22 @@
+{
+  "udzialy": {
+    "Finanse": {
+      "dostep": [
+        "Domain Users",
+        "Domain Admins"
+      ],
+      "dane_osobowe": false,
+      "audyt_dostepu": false
+    },
+    "Kadry": {
+      "dostep": [
+        "Domain Users",
+        "Domain Admins"
+      ],
+      "dane_osobowe": true,
+      "audyt_dostepu": false,
+      "szyfrowanie": false
+    }
+  },
+  "admin_shares_ze_stacji_roboczych": true
+}

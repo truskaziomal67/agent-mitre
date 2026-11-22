@@ -1,0 +1,17 @@
+{
+  "konta": {
+    "adm.it": {
+      "typ": "domenowy administrator",
+      "mfa": false,
+      "logowanie_na_stacjach_roboczych": true,
+      "konto_wspoldzielone": true,
+      "haslo_wiek_dni": 740
+    }
+  },
+  "polityka": {
+    "tiering": false,
+    "laps": false,
+    "pam": false,
+    "mfa_dla_kont_uprzywilejowanych": false
+  }
+}

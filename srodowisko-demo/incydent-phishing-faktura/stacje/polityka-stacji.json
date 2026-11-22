@@ -1,0 +1,18 @@
+{
+  "application_control": {
+    "mode": "off",
+    "allow_unsigned_from_user_dirs": true
+  },
+  "asr_rules": {
+    "block_executable_content_from_email": "disabled",
+    "block_process_creations_from_office": "disabled",
+    "block_credential_stealing_lsass": "disabled"
+  },
+  "edr": {
+    "enabled": true,
+    "block_mode": "audit"
+  },
+  "show_file_extensions": false,
+  "lsa_protection": false,
+  "credential_guard": false
+}

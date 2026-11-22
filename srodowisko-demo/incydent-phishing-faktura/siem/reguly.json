@@ -1,0 +1,26 @@
+{
+  "reguly": [
+    {
+      "id": "R1",
+      "nazwa": "logowanie admina z nietypowego hosta",
+      "wlaczona": false
+    },
+    {
+      "id": "R2",
+      "nazwa": "okresowe połączenia do rzadkiej domeny (beaconing)",
+      "wlaczona": false
+    },
+    {
+      "id": "R3",
+      "nazwa": "duży ruch wychodzący z serwera plików",
+      "wlaczona": true,
+      "prog_mb": 5000
+    },
+    {
+      "id": "R4",
+      "nazwa": "dostęp do ADMIN$/C$ ze stacji roboczej",
+      "wlaczona": false
+    }
+  ],
+  "alerty_do_soc_24x7": false
+}

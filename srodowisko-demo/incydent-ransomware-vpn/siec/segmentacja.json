@@ -1,0 +1,10 @@
+{
+  "strefy": {
+    "serwery": "10.20.10.0/24",
+    "stacje": "10.20.5.0/24"
+  },
+  "stacje_do_serwerow": "any",
+  "smb_stacja_do_stacji": "allow",
+  "rdp_z_puli_vpn": "allow",
+  "admin_share_z_vpn": "allow"
+}
