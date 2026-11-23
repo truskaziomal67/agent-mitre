@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Hak przed commitem: uruchamia szybkie testy (ok. 40 s). Pominięcie w razie potrzeby: git commit --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "[pre-commit] uruchamiam testy (./testy.sh)…"
+if ! ./testy.sh; then
+  echo "[pre-commit] testy nie przeszły: commit przerwany (pominięcie: git commit --no-verify)"
+  exit 1
+fi

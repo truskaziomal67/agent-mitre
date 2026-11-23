@@ -69,7 +69,9 @@ def opcje_agenta(z, ust):
     if ust["limit_kosztu"] != "brak":
         kw["max_budget_usd"] = float(ust["limit_kosztu"])
     if piaskownica.wlaczona():
+        piaskownica.przygotuj()
         kw["sandbox"] = piaskownica.ustawienia(z.zgoda_ai)
+        kw["env"] = piaskownica.srodowisko_agenta()
     return ClaudeAgentOptions(**kw)
 
 

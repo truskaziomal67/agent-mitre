@@ -16,8 +16,8 @@ fi
 echo; echo "== 2/5 Środowisko Pythona i pakiety =="
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/python -m pip install --quiet --upgrade pip
-.venv/bin/python -m pip install --quiet -r requirements.txt
-echo "gotowe"
+if [ -f requirements.lock ] && .venv/bin/python -m pip install --quiet -r requirements.lock 2>/dev/null; then echo "gotowe (dokładnie przetestowane wersje z requirements.lock)"
+else .venv/bin/python -m pip install --quiet -r requirements.txt && echo "gotowe (wersje z requirements.txt; lock nie pasuje do tego Pythona)"; fi
 
 echo; echo "== 3/5 Bazy wiedzy (MITRE ATT&CK, CAPEC, CWE, D3FEND, CISA KEV) =="
 if [ "$BEZ_DANYCH" = 1 ]; then echo "pominięto (--bez-danych)"

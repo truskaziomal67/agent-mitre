@@ -6,11 +6,11 @@ from pathlib import Path
 from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny
 
 import konfig
+import piaskownica
 
 ZAKAZ_BASH = re.compile(
     r"\b(curl|wget|ssh|scp|sftp|nc|ncat|socat|telnet|sudo|su|chmod|chown|mkfs|dd|crontab|systemctl|apt|apt-get|pip|pip3|npm|"
     r"git\s+push|kill|pkill|shutdown|reboot|sqlite3)\b|\.ssh|\.gnupg|\.aws|id_rsa|\.claude/|/proc/|/dev/tcp|aplikacja\.db|aplikacja-web(?!/szablony/)")
-DOZWOLONE_SCIEZKI = [konfig.KAT.resolve(), Path("/tmp").resolve()]
 ZAKAZANE_SCIEZKI = [(konfig.APP / "dane").resolve(), (konfig.APP / ".venv").resolve()]
 
 
@@ -21,11 +21,17 @@ def _rozwiaz(p):
         return None
 
 
+def dozwolone_sciezki():
+    """Repozytorium oraz katalog tymczasowy agenta: prywatny przy włączonej piaskownicy, w przeciwnym razie systemowy /tmp."""
+    tmp = piaskownica.KATALOG_TMP if piaskownica.wlaczona() else Path("/tmp")
+    return [konfig.KAT.resolve(), tmp.resolve()]
+
+
 def sciezka_ok(p):
     r = _rozwiaz(p)
     if r is None or any(z == r or z in r.parents for z in ZAKAZANE_SCIEZKI):
         return False   # baza z hasłami i środowisko wirtualne są niedostępne dla agenta
-    return any(r == d or d in r.parents for d in DOZWOLONE_SCIEZKI)
+    return any(r == d or d in r.parents for d in dozwolone_sciezki())
 
 
 def wyniki_narzedzi(p):
@@ -57,8 +63,8 @@ async def bramka(nazwa, dane, kontekst):
         cmd = bez_danych_heredoc(dane.get("command", ""))
         if ZAKAZ_BASH.search(cmd):
             return PermissionResultDeny(message="Polecenie zablokowane przez aplikację (sieć, system, dane uwierzytelniające).")
-        if re.search(r"\brm\b", cmd) and "/tmp" not in cmd:
-            return PermissionResultDeny(message="rm dozwolone tylko dla plików tymczasowych w /tmp.")
+        if re.search(r"\brm\b", cmd) and not re.search(r"/tmp|\.agent-tmp|\$\{?TMPDIR", cmd):
+            return PermissionResultDeny(message="rm dozwolone tylko dla plików tymczasowych (/tmp lub $TMPDIR).")
         return PermissionResultAllow(updated_input=dane)
     if nazwa in ("Read", "Grep", "Glob"):
         sciezka = dane.get("file_path") or dane.get("path") or str(konfig.KAT)

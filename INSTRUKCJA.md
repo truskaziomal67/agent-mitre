@@ -6,7 +6,8 @@ a autor nie ma dostępu do Twoich opisów ani audytów. Wszystko, co wpiszesz, j
 ## Czego potrzebujesz
 - Linux lub macOS, Python 3.10+;
 - **Claude Code** zalogowany Twoim kontem (abonament albo klucz API): https://code.claude.com/docs/en/setup , potem `claude auth login`;
-- **LibreOffice** (zamiana audytu na PDF) i **pdftotext** (pakiet poppler-utils);
+- **LibreOffice** (zamiana audytu na PDF i eksport do Worda) i **pdftotext** (pakiet poppler-utils);
+- **piaskownica agenta**: na Linuksie pakiety `bubblewrap` i `socat` (`sudo apt install bubblewrap socat`); na macOS jest wbudowana. Instalator to sprawdza;
 - ok. 300 MB miejsca (pobierane bazy MITRE ATT&CK, CAPEC, CWE, D3FEND, CISA KEV) i dostęp do internetu przy instalacji.
 
 ## Instalacja (raz)
@@ -24,26 +25,33 @@ cd agent-mitre/aplikacja-web
 ./uruchom.sh
 ```
 Otwórz w przeglądarce **http://127.0.0.1:8765/** i zaloguj się. W nagłówku strony widać, z którego konta Claude rozliczane są audyty
-(adres jest zamaskowany). Aplikacja nie startuje, jeśli nie jesteś zalogowany do Claude. Zatrzymanie: `Ctrl+C`.
+(adres jest zamaskowany). Aplikacja nie startuje, jeśli nie jesteś zalogowany do Claude albo brakuje piaskownicy. Zatrzymanie: `Ctrl+C`.
+Autostart po zalogowaniu do komputera (opcjonalnie): `./zainstaluj-usluge.sh --wlacz`.
 
 ## Jak używać
 1. Zakładka **Audyt**: wklej opis incydentu albo wczytaj plik (.txt, .md, .log, .docx, .pdf), zaznacz opcje, kliknij „Przygotuj audyt”.
-   Audyt trwa zwykle 2–4 minuty (ok. 0,5 USD w przeliczeniu na tokeny; przy abonamencie zużywa jego limity). PDF pojawia się na liście i w `audtyt/`.
-2. Zakładka **Biblioteka przypadków**: Twoja lokalna baza zanonimizowanych incydentów z zatwierdzonymi technikami ATT&CK. Agent szuka w niej
-   podobnych przypadków. Nie wpisuj tu danych osobowych ani nazw firm (aplikacja blokuje PESEL, NIP, e-mail, IP, numery kart/kont/telefonów).
-3. Zakładka **Ustawienia**: motyw jasny/ciemny/automatyczny, kolor akcentu, rozmiar tekstu, gęstość układu, animacje i domyślne opcje audytu. Zmiany działają od razu i są zapisane na Twoim koncie.
+   Audyt trwa zwykle 2–4 minuty (ok. 0,5 USD w przeliczeniu na tokeny; przy abonamencie zużywa jego limity). Możesz go anulować, a po odświeżeniu strony wrócisz do trwającego.
+   Gotowe audyty są w „Moich audytach”: PDF, podgląd, Word, Markdown, szczegóły i przycisk „Do biblioteki”. Widzisz tylko własne.
+2. Zakładka **Biblioteka przypadków**: Twoja lokalna baza zanonimizowanych incydentów z zatwierdzonymi technikami ATT&CK. Agent szuka w niej podobnych przypadków. Nie wpisuj tu danych
+   osobowych ani nazw firm (aplikacja blokuje PESEL, NIP, e-mail, IP, numery kart/kont/telefonów). Własne wpisy możesz zmieniać i usuwać.
+3. Zakładka **Ustawienia**: wygląd (motyw, kolor akcentu, rozmiar tekstu), model i limit kosztu audytu, a także konto: zmiana hasła, logowanie dwuskładnikowe (zalecane), aktywne sesje i Twoja aktywność.
 4. Wymiana biblioteki z autorem: `./admin.sh eksport-biblioteki plik.json` oraz `./admin.sh import-biblioteki plik.json`.
 
 ## Przydatne polecenia (w `aplikacja-web`)
-- `./admin.sh lista | dodaj <login> | haslo <login> | dziennik` — konta i dziennik zdarzeń;
+- `./admin.sh lista | dodaj <login> | haslo <login> | wylacz-2fa <login> | dziennik | kopia` — konta, kopia zapasowa bazy i dziennik zdarzeń;
 - `python3 sprawdz_srodowisko.py --pelne` — diagnostyka, gdy coś nie działa;
-- `.venv/bin/python -m unittest discover -s testy` — testy (wymagają `pip install -r requirements-dev.txt`);
+- `../testy.sh` — testy (wymagają `pip install -r requirements-dev.txt`);
 - aktualizacja baz wiedzy: `cd .. && python3 -I narzedzia/baza_wiedzy.py --aktualizuj`.
+
+## Aktualizacja do nowej wersji
+Zatrzymaj aplikację i w katalogu `agent-mitre` uruchom `./aktualizuj.sh nowa-paczka.tar.gz` (najpierw `--sucho`, żeby zobaczyć zmiany). Twoje konta, audyty, biblioteka, ustawienia i pobrane bazy zostają,
+przed zmianą powstaje kopia bazy, a zmienione przez Ciebie pliki trafiają do `.aktualizacja-kopia/`. Co nowego: `CHANGELOG.md`.
 
 ## Agent w Claude Code (opcjonalnie)
 `./agenty/zainstaluj.sh` (z katalogu `agent-mitre`) instaluje agenta `agent-mitre` w `~/.claude/agents` z poprawną ścieżką Twojej instalacji.
 
 ## Ważne
-- Aplikacja nasłuchuje tylko na `127.0.0.1`, po zwykłym HTTP. Nie wystawiaj jej do sieci bez HTTPS.
-- Agent ma dostęp do poleceń powłoki ograniczony listą zakazów, a nie piaskownicą. Nie wklejaj opisów z niezaufanych źródeł bez przejrzenia.
+- Aplikacja nasłuchuje tylko na `127.0.0.1`, po zwykłym HTTP. Nie wystawiaj jej do sieci bez HTTPS (opis pracy za reverse proxy w `aplikacja-web/README.md`).
+- Polecenia agenta działają w piaskownicy (zapis tylko w `audtyt/` i `dane/`, brak dostępu do reszty katalogu domowego, sieć tylko do źródeł danych), ale opis incydentu jest daną niezaufaną:
+  nie wklejaj tekstów z nieznanych źródeł bez przejrzenia.
 - Wynik audytu to materiał roboczy wymagający weryfikacji przez człowieka.

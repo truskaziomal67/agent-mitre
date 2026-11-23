@@ -1,99 +1,104 @@
 # Agent mitre: aplikacja webowa (lokalna, z logowaniem administratorów)
 
-Strona, na której zalogowany administrator wkleja opis incydentu albo wczytuje własny plik (.txt, .md, .log, .docx, .pdf), a agent
-mitre (Claude, Agent SDK) przygotowuje audyt ISO/IEC 27001:2022 w PDF. Instrukcja agenta to `../agenty/agent-mitre.md`
-(jedno źródło prawdy), narzędzia to te same skrypty z `../narzedzia/`.
+Strona, na której zalogowany administrator wkleja opis incydentu albo wczytuje własny plik (.txt, .md, .log, .docx, .pdf), a agent mitre (Claude, Agent SDK)
+przygotowuje audyt ISO/IEC 27001:2022 w PDF. Instrukcja agenta to `../agenty/agent-mitre.md` (jedno źródło prawdy), narzędzia to skrypty z `../narzedzia/` i `../incydent/`.
+Wersja: plik `../WERSJA`, zmiany: `../CHANGELOG.md`.
 
 ## Instalacja i uruchomienie (lokalnie, na własnym koncie Claude)
-Aplikacja jest przeznaczona do pracy **lokalnej**: każdy użytkownik instaluje własną kopię i korzysta z **własnego konta Claude** zalogowanego
-na swoim komputerze. Nie ma wspólnych poświadczeń ani udostępniania czyjegoś abonamentu (zgodnie z zasadami Anthropic: logowanie abonamentem
-Free/Pro/Max w cudzej aplikacji sieciowej jest niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone).
+Aplikacja jest przeznaczona do pracy **lokalnej**: każdy użytkownik instaluje własną kopię i korzysta z **własnego konta Claude** zalogowanego na swoim komputerze.
+Nie ma wspólnych poświadczeń ani udostępniania czyjegoś abonamentu (zgodnie z zasadami Anthropic logowanie abonamentem Free/Pro/Max w cudzej aplikacji sieciowej jest
+niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone).
 
     ./instaluj.sh              # raz: sprawdzenie systemu, pakiety, pobranie baz wiedzy, konto administratora
     ./uruchom.sh               # potem http://127.0.0.1:8765/
 
-- Serwer **nie startuje**, jeśli komputer nie ma zalogowanego Claude Code (albo własnego `ANTHROPIC_API_KEY`), LibreOffice, `pdftotext`
-  i pobranych baz; wypisuje, czego brakuje i jak to naprawić (`python3 sprawdz_srodowisko.py --pelne` robi to samo na żądanie).
-- Nagłówek strony pokazuje, z którego konta Claude (zamaskowanego) rozliczane są audyty.
-- Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_MODEL` (domyślnie `sonnet`), `MITRE_BAZA` (ścieżka bazy).
-- Aplikacja nie zależy od nazwy ani położenia katalogu: wszystkie ścieżki są względne. Instrukcje agentów w `../agenty/*.md` są szablonami
-  ze znacznikiem `{{KAT}}`, który aplikacja podstawia przy każdym audycie (`../agenty/zainstaluj.sh` robi to samo dla agentów w Claude Code).
-- Paczka dla testera: `../zbuduj-paczke.sh` (tylko zacommitowane pliki, bez audytów, kont, bibliotek i baz); instrukcja w `../INSTRUKCJA.md`.
+- Serwer **nie startuje**, jeśli komputer nie ma zalogowanego Claude Code (albo własnego `ANTHROPIC_API_KEY`), LibreOffice, `pdftotext`, piaskownicy (bubblewrap i socat) i pobranych
+  baz; wypisuje, czego brakuje i jak to naprawić (`python3 sprawdz_srodowisko.py --pelne` robi to samo na żądanie).
+- Nagłówek strony pokazuje, z którego konta Claude (zamaskowanego) rozliczane są audyty, a stopka wersję aplikacji.
+- Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_BAZA` (ścieżka bazy), `MITRE_PIASKOWNICA=wylaczona` (niezalecane, patrz niżej), `MITRE_HOSTY`, `MITRE_COOKIE_SECURE`, `MITRE_ZAUFANY_PROXY`.
+- Aplikacja nie zależy od nazwy ani położenia katalogu: ścieżki są względne, a instrukcje agentów to szablony ze znacznikiem `{{KAT}}` (`../agenty/zainstaluj.sh` instaluje je w Claude Code).
+- **Autostart:** `./zainstaluj-usluge.sh --wlacz` (usługa systemd użytkownika, bez uprawnień administratora; bez `--wlacz` tylko zapisuje plik usługi). Usunięcie: `--usun`.
 
-## Administratorzy (tylko Ty jako twórca)
-Konta zakłada wyłącznie twórca z powłoki; aplikacja webowa nie ma rejestracji ani zarządzania kontami (to sprawdza test).
-    ./admin.sh dodaj <login> | lista | haslo <login> | wylacz <login> | wlacz <login> | usun <login>
-    ./admin.sh odblokuj <login>  # po zablokowaniu przez nieudane logowania
-    ./admin.sh dziennik [N]      # kto się logował, jakie pliki wczytał, jakie audyty uruchomił i pobrał
-Baza SQLite: `dane/aplikacja.db` (katalog 0700, plik 0600, poza gitem). Hasła: scrypt z solą, min. 12 znaków, mała i wielka litera, cyfra.
-Zmiana hasła i wyłączenie konta zamykają jego sesje. Sesja: ciasteczko `HttpOnly`, `SameSite=Strict`, w bazie tylko skrót tokenu;
-wygasa po 2 h bezczynności lub 12 h. Po 5 nieudanych próbach logowanie konta jest blokowane na 15 min.
+## Audyty
+- **Kolejka:** jeden agent pracuje naraz; kolejne zgłoszenia czekają z widoczną pozycją. Limit: 2 audyty w toku lub w kolejce na użytkownika, 6 łącznie, ograniczenie częstotliwości zgłoszeń.
+- **Anulowanie:** przycisk „Anuluj audyt” zatrzymuje agenta i jego procesy (sprawdzone na prawdziwym agencie: po anulowaniu nie zostają procesy `claude`, `bwrap` ani narzędzia, a PDF nie powstaje).
+- **Powrót:** po odświeżeniu strony widok wraca do trwającego audytu (przebieg odtwarzany od początku). Po restarcie serwera audyty, które trwały, oznaczane są jako „przerwany”.
+- **Historia:** „Moje audyty” w bazie: stan, koszt, czas, pliki, przebieg; każdy widzi tylko własne (cudze dają 404). Istniejące pliki PDF bez właściciela przypisuje twórca:
+  `./admin.sh przypisz-audyty <login>` (bez tego nikt ich nie widzi w aplikacji).
+- **Pliki wynikowe:** PDF, podgląd PDF w oknie aplikacji, Markdown (źródło zapisywane obok PDF przez generator) i Word (tworzony na żądanie z Markdown; dla audytów sprzed tej funkcji brak źródła).
+- **Koszt i model:** w Ustawieniach wybierasz model (Sonnet domyślnie, Opus) i limit kosztu jednego audytu (1/2/5 USD albo bez limitu); po przekroczeniu audyt jest przerywany ze stanem „limit kosztu”.
+- **Do biblioteki:** z gotowego audytu jednym kliknięciem powstaje szkic przypadku (opis i techniki z tabeli audytu); techniki wskazał agent, więc człowiek je zatwierdza.
+
+## Administratorzy i konto
+Konta zakłada wyłącznie twórca z powłoki; aplikacja nie ma rejestracji ani zarządzania cudzymi kontami (sprawdza to test).
+
+    ./admin.sh dodaj <login> | lista | haslo <login> | wylacz <login> | wlacz <login> | usun <login> | odblokuj <login> | wylacz-2fa <login>
+    ./admin.sh dziennik [N] | audyty | przypisz-audyty <login> | kopia | przywroc <plik.db>
+    ./admin.sh przypadki | przypadek-usun <nr> | eksportuj | eksport-biblioteki <plik> | import-biblioteki <plik>
+
+- **Baza:** SQLite `dane/aplikacja.db` (katalog 0700, plik 0600, poza gitem). Hasła: scrypt z solą, min. 12 znaków, mała i wielka litera, cyfra. Stara baza jest migrowana automatycznie (dane zostają).
+- **Sesje:** ciasteczko `HttpOnly`, `SameSite=Strict`, w bazie tylko skrót tokenu; wygasa po 2 h bezczynności lub 12 h. Po 5 nieudanych próbach logowanie konta jest blokowane na 15 minut.
+- **Zakładka Ustawienia → „Konto i bezpieczeństwo”:** zmiana własnego hasła (zamyka pozostałe sesje), lista i zamykanie sesji, wylogowanie z pozostałych urządzeń, własna aktywność (pełny dziennik tylko `./admin.sh dziennik`).
+- **Logowanie dwuskładnikowe (TOTP, RFC 6238):** zgodne z Google Authenticator, Aegis, Authy, 1Password. Konfiguracja przez wpisanie klucza (bez QR), 10 jednorazowych kodów zapasowych (w bazie tylko skróty),
+  kod z danego kroku czasowego działa raz, błędne kody są limitowane. Wyłączenie wymaga hasła i kodu; po utracie telefonu i kodów twórca robi `./admin.sh wylacz-2fa <login>`.
+  Sekret TOTP leży w bazie jawnie (chroniony uprawnieniami pliku), tak jak w większości aplikacji.
+- **Kopie zapasowe:** `./admin.sh kopia` (spójna, także przy działającym serwerze; zostaje 10 ostatnich), `./admin.sh przywroc <plik>` (odmawia przy działającym serwerze, zapisuje kopię bezpieczeństwa).
 
 ## Dostęp i zabezpieczenia
-- serwer słucha wyłącznie na `127.0.0.1`; odrzucane są żądania z obcym `Host` lub `Origin`;
-- każde żądanie (poza stroną logowania i plikami CSS/JS) wymaga zalogowania;
-- CSP bez kodu inline (`script-src 'self'; style-src 'self'`), `X-Frame-Options: DENY`, `no-store`;
-- pobieranie PDF tylko z `audtyt/`; wczytywane pliki nie są zapisywane (tekst trafia do pola, które możesz poprawić).
-- Aplikacja działa po zwykłym HTTP na localhoście. Udostępnienie innym osobom w sieci wymaga HTTPS (reverse proxy), `Secure` na ciasteczku
-  i zmiany nasłuchu. Nie rób tego bez tego.
+- Serwer słucha wyłącznie na `127.0.0.1`; odrzucane są żądania z obcym `Host` lub `Origin`; każde żądanie (poza stroną logowania i plikami CSS/JS) wymaga zalogowania.
+- CSP bez kodu inline (`script-src 'self'; style-src 'self'`), `X-Frame-Options: DENY` (wyjątek: podgląd PDF w ramce tej samej strony), `no-store`.
+- **Praca za reverse proxy z HTTPS** (tylko do własnych urządzeń; udostępnianie cudzym osobom przez swoje poświadczenia Claude jest niedozwolone): serwer nadal słucha lokalnie, a proxy (np. Caddy, `tailscale serve`)
+  przekazuje ruch. Ustaw `MITRE_HOSTY=nazwa.twojej.maszyny` (dozwolony nagłówek Host), `MITRE_ZAUFANY_PROXY=1` (ufaj `X-Forwarded-Proto` i `X-Forwarded-For`) lub `MITRE_COOKIE_SECURE=1`; wtedy ciasteczko
+  dostaje flagę `Secure`, a odpowiedzi nagłówek HSTS. Bez HTTPS nie wystawiaj aplikacji poza `127.0.0.1`.
 
-## Ustawienia użytkownika (zakładka „Ustawienia”)
-Każdy administrator ma własne ustawienia, zapisane na jego koncie (obowiązują na każdym urządzeniu) i stosowane od razu, z podglądem na żywo.
-- **Wygląd:** motyw (automatyczny wg systemu / jasny / ciemny), kolor akcentu (granatowy, zielony, fioletowy, bordowy, turkusowy, grafitowy),
-  rozmiar tekstu (4 stopnie), gęstość układu (standardowa / zwarta), animacje (wg systemu / wyłączone).
-- **Audyt:** domyślny stan opcji „Użyj biblioteki przypadków” i rozwijanie szczegółów kroków agenta.
-- „Przywróć domyślne” czyści ustawienia konta. Ostatni wygląd jest też zapamiętywany w przeglądarce (`localStorage`), żeby motyw
-  stosował się przed wyświetleniem strony (bez migania) także na ekranie logowania.
-- **Jak dodać nowe ustawienie:** w `ustawienia.py` (słownik `SCHEMAT`: typ, wartości, etykiety, domyślna). Formularz i walidacja biorą dane
-  stamtąd. Jeśli ustawienie zmienia wygląd, dopisz regułę `:root[data-<klucz>="<wartość>"]` w `statyczne/styl.css` oraz wartość w `statyczne/motyw.js`
-  i `STYLOWE` w `app.js`; testy (`testy/test_ustawienia.py`) wykryją brakujący styl lub rozjazd.
-- Każda paleta akcentu ma kontrast co najmniej 4,5:1 (WCAG AA) w obu motywach, co sprawdza test.
-
-## Wczytywanie plików
-Limit 2 MB i 20 000 znaków (dłuższy opis jest odrzucany z komunikatem, nie ucinany po cichu). `.docx` czytany bez parsera XML (ochrona
-przed bombami XML/zip), `.pdf` przez `pdftotext` (limit 40 stron i 30 s; skan bez warstwy tekstowej da błąd). Pliki są niezaufane.
+## Piaskownica agenta
+Polecenia powłoki agenta działają w izolacji systemu operacyjnego (wbudowana piaskownica Claude Code: bubblewrap + socat na Linuksie, Seatbelt na macOS), zdefiniowanej w `piaskownica.py`:
+- **Zapis** tylko w `audtyt/`, `dane/` i prywatnym katalogu tymczasowym `dane/.agent-tmp/`; reszta repozytorium (kod, baza haseł, szablony) jest tylko do odczytu.
+- **Odczyt**: cały katalog domowy jest zakazany poza repozytorium (poświadczenia, klucze, profile przeglądarek, cudze dokumenty); baza haseł aplikacji i `.venv` pozostają zakazane mimo że leżą w repozytorium;
+  hostowy `/tmp` jest ukryty (pełen gniazd X11, baz danych, menedżera logowania i cudzych plików); logowanie Claude (`~/.claude`) jest odblokowane tylko dla zadania ze świadomą zgodą na `--ai`.
+- **Gniazda Unix:** dozwolone technicznie (wbudowany filtr `apply-seccomp` nie działa w zagnieżdżonej przestrzeni nazw na tym systemie), więc katalogi z gniazdami (`/run/user`, D-Bus, Docker) są ukryte,
+  a zmienne `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, `GPG_AGENT_INFO`, `DOCKER_HOST` puste.
+- **Sieć** tylko do źródeł danych używanych przez narzędzia (MITRE, GitHub raw, NVD, CISA), a przy zgodzie na `--ai` także do `api.anthropic.com`; żądania do innych domen odrzuca bramka.
+- **Fail-closed:** gdy piaskownica nie może wystartować, polecenia nie uruchamiają się bez izolacji (zamiast ciszy jest błąd), a obejście przez agenta (`dangerouslyDisableSandbox`) jest wyłączone.
+  Druga warstwa to lista zakazów i bramka narzędzi (`bramka.py`). Wyłączenie piaskownicy (`MITRE_PIASKOWNICA=wylaczona`) zostawia tylko tę drugą warstwę.
+- **Weryfikacja na prawdziwym agencie** (`testy/integracyjne/sprawdz_piaskownice.py`, kilka centów): 19 sprawdzeń (20 z `--ai`), w tym zapis poza dozwolonymi miejscami, odczyt ukrytych katalogów, gniazda D-Bus/Docker/X11/PostgreSQL,
+  sieć do dowolnej domeny, zamiana na PDF przez LibreOffice, `claude -p` przy `--ai`. Pierwsza wersja konfiguracji tych testów nie przechodziła (LibreOffice nie działał, a gniazda hostowego `/tmp` były osiągalne);
+  obecna przechodzi wszystkie.
+- Nie jest to gwarancja: to izolacja procesów poleceń agenta, a nie ochrona przed każdym atakiem. Opis incydentu jest daną niezaufaną, więc nie wklejaj tekstu z nieznanych źródeł bez przejrzenia.
 
 ## Wspólna biblioteka przypadków
-Zakładka „Biblioteka przypadków”: każdy administrator może dodać zanonimizowany opis incydentu wraz z zatwierdzonymi technikami ATT&CK
-(opcjonalnie z audytem w PDF, do 5 MB). Wpisy widzą wszyscy administratorzy; z aplikacji nie można ich edytować ani usuwać
-(`./admin.sh przypadki`, `./admin.sh przypadek-usun <nr>` robi to tylko twórca).
-- **Dane wrażliwe:** wymagane potwierdzenie anonimizacji oraz automatyczna blokada wykrytego PESEL, NIP, e-maila, adresu IP (poza
-  dokumentacyjnymi), numeru karty, konta (IBAN PL) i telefonu, także w załączonym PDF. Wartości nie są zwracane, tylko typ i liczba.
-  Nazw firm i instytucji maszyna nie wykryje, to odpowiedzialność autora.
-- **Jak agent z tego korzysta:** model nie jest douczany. Serwer wyszukuje do 3 najbardziej podobnych przypadków (TF-IDF, próg
-  podobieństwa) i podaje je w zadaniu jako dane pomocnicze (bez dostępu agenta do bazy). Agent traktuje je jako podpowiedzi kandydatów
-  i musi potwierdzić każdą technikę cytatem z NOWEGO opisu. Audyt ma podsekcję „Podobne incydenty z biblioteki” (nr, tytuł,
-  podobieństwo, techniki wspólne, bez przepisywania opisów). Opcję można wyłączyć przy uruchamianiu audytu.
-- **Wymiana między instalacjami:** każda instalacja ma własną bibliotekę (widoczną dla jej administratorów). Przypadki można przekazać
-  plikiem: `./admin.sh eksport-biblioteki plik.json` i `./admin.sh import-biblioteki plik.json` (import przechodzi tę samą walidację i blokadę
-  danych wrażliwych, duplikaty są pomijane, autor oznaczany jako `import/<autor>`).
-- **Poufność:** fragmenty użytych przypadków (do 700 znaków każdy) trafiają do modelu razem z nowym opisem.
-- **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), a
-  `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku (leave-one-out). Przy <10
-  przypadkach wynik jest tylko orientacyjny.
+Zakładka „Biblioteka przypadków”: zanonimizowany opis incydentu z zatwierdzonymi technikami ATT&CK (opcjonalnie z PDF audytu do 5 MB), widoczny dla wszystkich administratorów instalacji.
+- **Własne wpisy** możesz zmieniać (z ponowną walidacją) i usuwać; cudze oraz zaimportowane usuwa tylko twórca (`./admin.sh przypadek-usun <nr>`).
+- **Dane wrażliwe:** wymagane potwierdzenie anonimizacji oraz automatyczna blokada PESEL, NIP, e-maila, adresu IP (poza dokumentacyjnymi), numeru karty, konta (IBAN PL) i telefonu, także w załączonym PDF.
+  Wartości nie są zwracane, tylko typ i liczba. Nazw firm i instytucji maszyna nie wykryje, to odpowiedzialność autora.
+- **Jak agent korzysta:** model nie jest douczany. Serwer wyszukuje do 3 najbardziej podobnych przypadków (TF-IDF) i podaje je w zadaniu jako dane pomocnicze (agent nie ma dostępu do bazy). Agent musi potwierdzić
+  każdą technikę cytatem z NOWEGO opisu. Audyt ma podsekcję „Podobne incydenty z biblioteki”. Fragmenty użytych przypadków (do 700 znaków) trafiają do modelu razem z nowym opisem; opcję można wyłączyć.
+- **Wymiana między instalacjami:** `./admin.sh eksport-biblioteki plik.json` i `import-biblioteki` (ta sama walidacja, duplikaty pomijane, autor jako `import/<autor>`).
+- **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku.
 
-## Szablon raportu (po stronie serwera)
-Szablon audytu jest dołączony do aplikacji: `szablony/audyt-iso27001-szablon.md`. Agent dostaje jego pełną ścieżkę z serwera w każdym
-zadaniu, a użytkownicy strony nie potrzebują go u siebie (strona tylko wysyła opis i pobiera PDF). Oryginał jest w `../szablony/`
-(używa go też agent w CLI). Po zmianie oryginału uruchom `./synchronizuj-szablon.sh`; test wykrywa rozjazd obu kopii, a serwer nie
-wystartuje bez szablonu. Po zmianie kodu aplikacji lub szablonu uruchom serwer ponownie (działający serwer nie widzi zmian).
+## Ustawienia użytkownika
+Wygląd (motyw automatyczny/jasny/ciemny, 6 palet akcentu z kontrastem co najmniej 4,5:1 w obu motywach, rozmiar tekstu, gęstość, animacje) oraz audyt (model, limit kosztu, domyślne opcje) zapisują się na koncie
+i obowiązują na każdym urządzeniu. Ostatni wygląd jest też w `localStorage`, żeby motyw stosował się przed wyświetleniem strony. **Nowe ustawienie** dodajesz w `ustawienia.py` (słownik `SCHEMAT`: formularz i walidacja
+biorą dane stamtąd); jeśli zmienia wygląd, dopisz regułę `:root[data-<klucz>="<wartość>"]` w `statyczne/styl.css` oraz wartość w `statyczne/motyw.js` i `STYLOWE` w `statyczne/ustawienia.js` (testy wykryją rozjazd).
 
-## Ograniczenia agenta (bramka w `serwer.py`)
-Narzędzia: Bash, Read, Grep, Glob. Zapis, WebFetch/WebSearch i podagenci wyłączone; agent nie ma dostępu do `dane/` (baza haseł) ani `.venv`.
-Bash: zablokowane m.in. `curl`, `wget`, `ssh`, `sudo`, `pip`, `sqlite3`, `.claude/`, `rm` poza `/tmp`. Treść zapisywana przez
-`cat <<'EOF'` (opis incydentu, tekst audytu) jest traktowana jako dane i nie jest sprawdzana listą zakazów, bo opisy ataków naturalnie
-zawierają te słowa. Heredoc dla interpretera, niecytowany lub z potokiem do powłoki jest sprawdzany w całości.
-To lista zakazów, NIE piaskownica: Bash może w zasadzie więcej, niż wymienia lista. Opis incydentu jest daną niezaufaną.
-Przy większych wymaganiach uruchom całość w kontenerze.
+## Wczytywanie plików i szablon
+Limit 2 MB i 20 000 znaków (dłuższy opis jest odrzucany, nie ucinany po cichu). `.docx` czytany bez parsera XML (ochrona przed bombami), `.pdf` przez `pdftotext` (40 stron, 30 s). Pliki są niezaufane i nie są zapisywane.
+Szablon raportu jest dołączony do aplikacji (`szablony/audyt-iso27001-szablon.md`), agent dostaje jego ścieżkę z serwera; po zmianie oryginału w `../szablony/` uruchom `./synchronizuj-szablon.sh`.
 
-## Poufność i koszt
-Opis jest przetwarzany przez model Claude (API Anthropic), bo model jest agentem. Pole „--ai” to dodatkowe, osobne wywołanie drugiego
-modelu. Audyt: ok. 2–4 minuty i ok. $0,5. Naraz działa jeden audyt. Gdy agent nie zapisze PDF, aplikacja pokazuje to jako błąd.
+## Aktualizacje
+`../zbuduj-paczke.sh` buduje paczkę z zacommitowanych plików (bez audytów, kont, baz i promptów). W zainstalowanej kopii `../aktualizuj.sh <paczka>` aktualizuje kod z zachowaniem danych: odmawia przy działającym
+serwerze i przy archiwum spoza paczki (linki, ścieżki spoza katalogu), robi kopię bazy, zapisuje nadpisywane różniące się pliki w `.aktualizacja-kopia/`, usuwa pliki tylko według listy z poprzedniej aktualizacji
+i nigdy nie rusza `audtyt/`, `aplikacja-web/dane/`, `.venv`, pobranych baz ani eksportów biblioteki. Tryb próbny: `--sucho`.
 
 ## Testy
-    .venv/bin/python -m unittest discover -s testy      # baza, logowanie, pliki, bramka agenta; nie uruchamia agenta (bez kosztów)
-(Do testów: `.venv/bin/pip install -r requirements-dev.txt`.)
+    ../testy.sh                 # szybkie (ok. 40 s): jednostkowe, API, statyczne interfejsu, narzędzia; bez kosztów
+    ../testy.sh --e2e           # dodatkowo 22 testy w prawdziwej przeglądarce (Playwright; pip install -r requirements-dev.txt, python -m playwright install chromium)
+    .venv/bin/python testy/integracyjne/sprawdz_piaskownice.py [--ai]   # prawdziwy agent: izolacja piaskownicy, KOSZTUJE kilka centów
+    .venv/bin/python testy/integracyjne/pelny_audyt.py                   # prawdziwy agent: pełny audyt + anulowanie, KOSZTUJE ok. 0,5 USD
+Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPath .githooks`) uruchamia szybkie testy przed każdym commitem; konfiguracja CI jest w `../.github/workflows/testy.yml`
+(nie była uruchamiana, bo repozytorium nie ma zdalnego serwera).
 
 ## Układ plików
-`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `ustawienia.py` · `sprawdz_srodowisko.py` · `instaluj.sh` · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
-`statyczne/styl.css`, `motyw.js`, `app.js`, `logowanie.js`
+`serwer.py` (składanie aplikacji) · `konfig.py` · `dostep.py` (logowanie, limity) · `bramka.py` + `piaskownica.py` (ograniczenia agenta) · `zadania.py` (kolejka, agent) · `historia.py` · `baza.py` (konta, sesje, 2FA, kopie) ·
+`totp.py` · `przypadki.py` · `ustawienia.py` · `eksport.py` · `audyt_pdf.py` · `pliki.py` · `trasy/` (API tematycznie) · `admin.py` · `sprawdz_srodowisko.py` · `instaluj.sh` · `strony/*.html` ·
+`statyczne/` (`styl.css`, `motyw.js`, `wspolne.js`, `audyt.js`, `biblioteka.js`, `ustawienia.js`, `app.js`, `logowanie.js`)

@@ -10,7 +10,7 @@ if [ -n "$(git status --porcelain)" ] && [ "${1:-}" != "--mimo-zmian" ]; then
   echo "Są niezacommitowane zmiany (paczka zawiera tylko to, co jest w ostatnim commicie):"; git status --short | head -10
   echo "Zacommituj je albo użyj --mimo-zmian."; exit 1
 fi
-COMMIT="$(git rev-parse --short HEAD)"; NAZWA="agent-mitre-$(date +%Y%m%d)-$COMMIT"
+COMMIT="$(git rev-parse --short HEAD)"; NAZWA="agent-mitre-$(cat WERSJA)-$(date +%Y%m%d)-$COMMIT"
 mkdir -p dist
 git archive --format=tar.gz --prefix=agent-mitre/ -o "dist/$NAZWA.tar.gz" HEAD
 # kontrola: w paczce nie może być niczego prywatnego
@@ -19,4 +19,4 @@ if tar -tzf "dist/$NAZWA.tar.gz" | grep -E '(^|/)(audtyt/.+|dane/(enterprise-att
 fi
 echo "Zbudowano: dist/$NAZWA.tar.gz ($(du -h "dist/$NAZWA.tar.gz" | cut -f1), $(tar -tzf "dist/$NAZWA.tar.gz" | wc -l) plików)"
 sha256sum "dist/$NAZWA.tar.gz" | cut -d' ' -f1 | sed 's/^/sha256: /'
-echo "Tester: rozpakowuje (tar xzf), wchodzi do agent-mitre/aplikacja-web i czyta INSTRUKCJA.md."
+echo "Nowa instalacja: tar xzf, cd agent-mitre/aplikacja-web, ./instaluj.sh (INSTRUKCJA.md). Aktualizacja istniejącej: ./aktualizuj.sh <paczka>."

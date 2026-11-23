@@ -1,0 +1,33 @@
+# Testy przy każdym pushu i pull requeście (konfiguracja gotowa; repozytorium nie ma jeszcze zdalnego serwera, więc nie była uruchamiana).
+name: testy
+on: [push, pull_request]
+jobs:
+  szybkie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Zależności systemowe
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils libreoffice-writer bubblewrap socat
+      - name: Zależności Pythona
+        run: python -m venv aplikacja-web/.venv && aplikacja-web/.venv/bin/pip install -r aplikacja-web/requirements-dev.txt
+      - name: Bazy ATT&CK, CAPEC, CWE, D3FEND, KEV (potrzebne testom narzędzi)
+        run: python3 -I narzedzia/baza_wiedzy.py --aktualizuj
+      - name: Testy szybkie
+        run: ./testy.sh
+  przegladarka:
+    runs-on: ubuntu-latest
+    needs: szybkie
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Zależności
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils libreoffice-writer
+          python -m venv aplikacja-web/.venv && aplikacja-web/.venv/bin/pip install -r aplikacja-web/requirements-dev.txt
+          aplikacja-web/.venv/bin/python -m playwright install --with-deps chromium
+          python3 -I narzedzia/baza_wiedzy.py --aktualizuj
+      - name: Testy w przeglądarce
+        run: aplikacja-web/.venv/bin/python -m unittest discover -s aplikacja-web/testy/e2e

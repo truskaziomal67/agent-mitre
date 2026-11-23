@@ -22,3 +22,8 @@ dist/
 # źródła Markdown i eksporty Worda gotowych audytów (mogą dotyczyć prawdziwych incydentów)
 audtyt/*.md
 audtyt/*.docx
+# prywatny katalog tymczasowy agenta w piaskownicy
+dane/.agent-tmp/
+# ślady aktualizacji w zainstalowanej kopii
+.aktualizacja-kopia/
+.instalacja-manifest.json
