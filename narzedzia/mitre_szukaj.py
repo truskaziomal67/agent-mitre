@@ -4,6 +4,9 @@
 Użycie (szukanie po opisie objawów: ../mitre.sh -s "opis" albo mitre-incydent-raport/incydent.sh):
   mitre_szukaj.py --id T1486                               # szczegóły techniki
   mitre_szukaj.py --taktyka persistence                    # lista technik taktyki
+  mitre_szukaj.py --uzywane-przez T1048.003                # grupy i oprogramowanie używające techniki
+                                                           # (technika nadrzędna obejmuje podtechniki)
+  mitre_szukaj.py --grupa APT38                            # techniki grupy/oprogramowania (nazwa, alias lub ID)
   mitre_szukaj.py --zapisz-pdf temat < audyt.md            # audyt (Markdown ze stdin) -> TYLKO PDF w audtyt/
                                                            # nazwa RRRR-MM-DD-temat.pdf, bez nadpisywania
 """
@@ -164,15 +167,77 @@ def wczytaj():
     return tech
 
 
+def _obiekty():
+    """Obiekty STIX (bez wycofanych) i słownik id -> (ID ATT&CK, nazwa, typ, aliasy)."""
+    obj = json.loads((DANE / "enterprise-attack.json").read_text(encoding="utf-8"))["objects"]
+    opis = {}
+    for o in obj:
+        if o.get("type") not in ("attack-pattern", "intrusion-set", "malware", "tool") \
+                or o.get("revoked") or o.get("x_mitre_deprecated"):
+            continue
+        ext = next((e for e in o.get("external_references", []) if e.get("source_name") == "mitre-attack"), {})
+        opis[o["id"]] = (ext.get("external_id", "?"), o["name"], o["type"], o.get("x_mitre_aliases") or o.get("aliases") or [])
+    return obj, opis
+
+
+TYP = {"intrusion-set": "grupa", "malware": "malware", "tool": "narzędzie"}
+
+
+def uzywane_przez(tid):
+    """Grupy i oprogramowanie używające techniki (relacje 'uses'); nadrzędna obejmuje podtechniki."""
+    obj, opis = _obiekty()
+    cele = {k for k, v in opis.items() if v[2] == "attack-pattern"
+            and (v[0].upper() == tid.upper() or v[0].upper().startswith(tid.upper() + "."))}
+    if not cele:
+        sys.exit("Nie znaleziono techniki")
+    wyniki = {}
+    for o in obj:
+        if o.get("type") == "relationship" and o.get("relationship_type") == "uses" and o["target_ref"] in cele \
+                and o["source_ref"] in opis and opis[o["source_ref"]][2] in TYP:
+            wyniki.setdefault(o["source_ref"], set()).add(opis[o["target_ref"]][0])
+    print(f"{tid.upper()}: {len(wyniki)} grup/programów (relacje z bazy ATT&CK; to przykłady użycia, nie dowód atrybucji)")
+    for typ in ("intrusion-set", "malware", "tool"):
+        for k in sorted((k for k in wyniki if opis[k][2] == typ), key=lambda k: opis[k][1].lower()):
+            i, n, t, _ = opis[k]
+            print(f"  {i:<8}{TYP[t]:<10}{n}  [{', '.join(sorted(wyniki[k]))}]")
+
+
+def uzywa(nazwa):
+    """Techniki używane przez grupę lub oprogramowanie (po nazwie, aliasie lub ID)."""
+    obj, opis = _obiekty()
+    q = nazwa.lower()
+    ids = [k for k, v in opis.items() if v[2] in TYP and (v[0].lower() == q or v[1].lower() == q or q in (a.lower() for a in v[3]))]
+    if not ids:
+        ids = [k for k, v in opis.items() if v[2] in TYP and q in v[1].lower()]
+    if not ids:
+        sys.exit("Nie znaleziono grupy ani oprogramowania")
+    for k in ids[:5]:
+        i, n, t, al = opis[k]
+        tech = sorted({opis[o["target_ref"]][0] + " " + opis[o["target_ref"]][1] for o in obj
+                       if o.get("type") == "relationship" and o.get("relationship_type") == "uses" and o["source_ref"] == k
+                       and o["target_ref"] in opis and opis[o["target_ref"]][2] == "attack-pattern"})
+        print(f"{i} {n} ({TYP[t]}){'; aliasy: ' + ', '.join(al[:6]) if al else ''}: {len(tech)} technik")
+        for x in tech:
+            print("  " + x)
+    if len(ids) > 5:
+        print(f"(pominięto {len(ids) - 5} dalszych dopasowań, podaj dokładniejszą nazwę lub ID)")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--id")
     p.add_argument("--taktyka")
+    p.add_argument("--uzywane-przez", metavar="ID", help="grupy i oprogramowanie używające techniki")
+    p.add_argument("--grupa", metavar="NAZWA", help="techniki grupy lub oprogramowania (nazwa, alias, ID)")
     p.add_argument("-n", type=int, default=10)
     p.add_argument("--zapisz-pdf", metavar="TEMAT", help="zapisz audyt z stdin jako PDF w katalogu audtyt")
     a = p.parse_args()
     if a.zapisz_pdf:
         return zapisz_pdf(a.zapisz_pdf)
+    if a.uzywane_przez:
+        return uzywane_przez(a.uzywane_przez)
+    if a.grupa:
+        return uzywa(a.grupa)
     tech = wczytaj()
 
     if a.id:
@@ -180,6 +245,12 @@ def main():
             if t["id"].upper() == a.id.upper():
                 print(f"{t['id']} {t['nazwa']}  [{', '.join(t['taktyki'])}]\n{t['url']}\n")
                 print(t["opis"][:2000], "\n\n--- DETEKCJA ---\n", t["detekcja"][:2000])
+                if "." not in t["id"]:  # technika nadrzędna: wypisz podtechniki, by wybrać najdokładniejszą
+                    pod = sorted((x for x in tech if x["id"].startswith(t["id"] + ".")), key=lambda x: x["id"])
+                    if pod:
+                        print("\n--- PODTECHNIKI ---")
+                        for x in pod:
+                            print(f"{x['id']:<12}{x['nazwa']}: {x['opis'].split(chr(10))[0][:200]}")
                 return
         sys.exit("Nie znaleziono techniki")
 
@@ -189,7 +260,7 @@ def main():
                 print(f"{t['id']:<12}{t['nazwa']}")
         return
 
-    p.error("podaj --id, --taktyka albo --zapisz-pdf (szukanie po opisie: mitre.sh -s lub mitre-incydent-raport/incydent.sh)")
+    p.error("podaj --id, --taktyka, --uzywane-przez, --grupa albo --zapisz-pdf (szukanie po opisie: mitre.sh -s lub mitre-incydent-raport/incydent.sh)")
 
 
 if __name__ == "__main__":

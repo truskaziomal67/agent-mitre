@@ -235,6 +235,8 @@ def waliduj(md):
         if len(r) >= 4 and r[3].startswith("NZ") and u not in pokryte:
             w.blad(f"{u} ({r[3]}) nie ma działania korygującego w sekcji 13.")
     zbior_t = set(t4)
+    # technika nadrzędna podtechniki z sekcji 4 (np. CAPEC dziedziczony „z techniki nadrzędnej”) nie jest błędem
+    zbior_t |= {x.split(".")[0] for x in t4 if "." in x}
     for sek in (5, 12):
         for t in sorted(set(re.findall(r"\bT\d{4}(?:\.\d{3})?\b", s.get(sek, "")))):
             if t not in zbior_t:
@@ -257,8 +259,9 @@ def waliduj(md):
     if sorted(kody) != sorted("PIDARN"):
         w.blad(f"Sekcja 6: oczekiwano aspektów P, I, D, A, R, N, jest: {', '.join(kody) or 'brak'}.")
     for r in asp:
-        if len(r) > 2 and r[2].lower() not in ("tak", "nie", "brak danych"):
-            w.blad(f"Sekcja 6: aspekt {r[1]} ma wartość „{r[2]}” (tak/nie/brak danych).")
+        # dozwolone: tak / nie / brak danych / niepotwierdzone, opcjonalnie z zastrzeżeniem w nawiasie, np. „tak (niepotwierdzone: …)”
+        if len(r) > 2 and not re.fullmatch(r"(tak|nie|brak danych|niepotwierdzone)(\s*\(.*\))?\.?", r[2].strip(), re.I | re.S):
+            w.blad(f"Sekcja 6: aspekt {r[1]} ma wartość „{r[2]}” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).")
     n12 = len(wiersze(s.get(12, "")))
     if not 6 <= n12 <= 12:
         w.ostrzez(f"Sekcja 12: {n12} środków D3FEND (zalecane 6–12).")

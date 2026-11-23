@@ -26,6 +26,9 @@ PRZYPADKI = [
     ("d3fend", ["narzedzia/baza_wiedzy.py", "--d3fend", "D3-MFA"], ["d3fend.json"]),
     ("atak_id", ["narzedzia/mitre_szukaj.py", "--id", "T1486"], ["enterprise-attack.json"]),
     ("atak_taktyka", ["narzedzia/mitre_szukaj.py", "--taktyka", "persistence"], ["enterprise-attack.json"]),
+    ("atak_podtechniki", ["narzedzia/mitre_szukaj.py", "--id", "T1048"], ["enterprise-attack.json"]),
+    ("atak_uzywane_przez", ["narzedzia/mitre_szukaj.py", "--uzywane-przez", "T1048.003"], ["enterprise-attack.json"]),
+    ("atak_grupa", ["narzedzia/mitre_szukaj.py", "--grupa", "Sapphire Sleet"], ["enterprise-attack.json"]),
     ("waliduj_szablon", ["narzedzia/waliduj_audyt.py", "szablony/audyt-iso27001-szablon.md"], ["enterprise-attack.json", "capec.xml"]),
 ]
 
