@@ -102,7 +102,6 @@ function koniecAudytu(z) {
   if (z.stan === "gotowe") ustawStan("Gotowe: " + z.pliki.join(", "), "ok");
   else if (z.stan === "bez-pdf") ustawStan("Agent zakończył pracę, ale nie zapisał PDF. Przeczytaj podsumowanie poniżej.", "blad");
   else if (z.stan === "anulowany") ustawStan("Audyt został anulowany.", "");
-  else if (z.stan === "limit-kosztu") ustawStan("Audyt przerwany: przekroczono limit kosztu (zmienisz go w Ustawieniach).", "blad");
   else ustawStan(etykieta, rodzaj);
   odswiezHistorie(z.pliki);
 }

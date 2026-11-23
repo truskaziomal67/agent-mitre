@@ -95,7 +95,6 @@ class TestPrzebiegIHistoria(Podstawa):
 
     def test_stany_koncowe(self):
         przypadki = [({"pdf": False}, "bez-pdf"), ({"pdf": False, "wyjatek": RuntimeError("awaria CLI")}, "błąd"),
-                     ({"pdf": False, "podtyp": "error_max_budget_usd", "blad": True}, "limit-kosztu"),
                      ({"pdf": False, "podtyp": "error_max_turns", "blad": True}, "limit-tur"),
                      ({"pdf": False, "podtyp": "error_during_execution", "blad": True}, "błąd")]
         with klient() as k:
@@ -104,8 +103,6 @@ class TestPrzebiegIHistoria(Podstawa):
                 with mock.patch.object(zadania, "query", sztuczny_agent(**argumenty)):
                     a = self.czekaj(k, self.zlec(k).json()["id"])
                 self.assertEqual(a["stan"], oczekiwany, argumenty)
-                if oczekiwany == "limit-kosztu":
-                    self.assertIn("limit kosztu", a["blad"].lower())
                 if oczekiwany == "błąd" and "wyjatek" in argumenty:
                     self.assertIn("awaria CLI", a["blad"])
 
@@ -113,12 +110,12 @@ class TestPrzebiegIHistoria(Podstawa):
         przechwycone = []
         with mock.patch.object(zadania, "query", sztuczny_agent(przechwyc=przechwycone)), klient() as k:
             self.zaloguj(k)
-            self.assertEqual(k.put("/api/ustawienia", json={"model": "opus", "limit_kosztu": "2"}).status_code, 200)
+            self.assertEqual(k.put("/api/ustawienia", json={"model": "opus"}).status_code, 200)
             self.czekaj(k, self.zlec(k).json()["id"])
-            self.assertEqual(k.put("/api/ustawienia", json={"model": "sonnet", "limit_kosztu": "brak"}).status_code, 200)
+            self.assertEqual(k.put("/api/ustawienia", json={"model": "sonnet"}).status_code, 200)
             self.czekaj(k, self.zlec(k).json()["id"])
         o1, o2 = przechwycone[0]["options"], przechwycone[1]["options"]
-        self.assertEqual((o1.model, o1.max_budget_usd), ("opus", 2.0))
+        self.assertEqual((o1.model, o1.max_budget_usd), ("opus", None))
         self.assertEqual((o2.model, o2.max_budget_usd), ("sonnet", None))
         self.assertIsNone(o1.sandbox)                      # piaskownica wyłączona zmienną w tym teście
 

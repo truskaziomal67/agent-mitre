@@ -3,6 +3,8 @@
 Format: najnowsze na górze. Wersja jest w pliku `WERSJA` i wypisywana w stopce aplikacji oraz w nazwie paczki.
 
 ## Nieopublikowane
+**Ustawienia**
+- Usunięto ustawienie „Limit kosztu jednego audytu” (audyt nie ma już limitu kosztu).
 **Porządek w kodzie**
 - Moduły aplikacji przeniesione do pakietu `aplikacja/` (agent, magazyn, dokumenty, trasy); w katalogu głównym zostały tylko wejścia `serwer.py`, `admin.py`, `sprawdz_srodowisko.py`. Zachowanie bez zmian.
 

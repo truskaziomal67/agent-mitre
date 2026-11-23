@@ -66,8 +66,6 @@ def opcje_agenta(z, ust):
     kw = dict(system_prompt=instrukcja_agenta(), cwd=str(konfig.KAT), model=ust["model"], max_turns=60,
               allowed_tools=[], disallowed_tools=["Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"],
               can_use_tool=bramka.bramka, setting_sources=[], permission_mode="default")
-    if ust["limit_kosztu"] != "brak":
-        kw["max_budget_usd"] = float(ust["limit_kosztu"])
     if piaskownica.wlaczona():
         piaskownica.przygotuj()
         kw["sandbox"] = piaskownica.ustawienia(z.zgoda_ai)
@@ -124,7 +122,7 @@ def _sprzatnij_pamiec():
 def _stan_koncowy(podtyp, blad, nowe):
     if blad:
         podtyp = podtyp or ""
-        return "limit-kosztu" if "budget" in podtyp else ("limit-tur" if "max_turns" in podtyp else "błąd")
+        return "limit-tur" if "max_turns" in podtyp else "błąd"
     return "gotowe" if nowe else "bez-pdf"       # brak nowego PDF to nie sukces
 
 
@@ -169,9 +167,7 @@ async def wykonaj(zid, z, admin, podobne, ust):
         nowe = sorted(p.name for p in konfig.AUDYTY.glob("*.pdf") if przed is not None and p.name not in przed)
         if stan is None:
             stan = _stan_koncowy(podtyp, jest_blad, nowe)
-            if stan == "limit-kosztu":
-                blad_txt = f"Przekroczono limit kosztu ({ust['limit_kosztu']} USD)."
-            elif stan == "limit-tur":
+            if stan == "limit-tur":
                 blad_txt = "Agent wykonał maksymalną liczbę kroków."
         zad.update(stan=stan, zakonczono=time.time(), pliki=nowe, koszt=koszt)
         zdarzenie(zad, "koniec", pliki=nowe, stan=stan)
@@ -195,13 +191,13 @@ async def uruchom(z, admin):
     podobne = await asyncio.to_thread(przypadki.podobne, z.opis) if z.uzyj_biblioteki else []
     zid = secrets.token_hex(6)
     opcje = {"zgoda_ai": z.zgoda_ai, "niepotwierdzone": z.niepotwierdzone, "uzyj_biblioteki": z.uzyj_biblioteki,
-             "model": ust["model"], "limit_kosztu": ust["limit_kosztu"]}
+             "model": ust["model"]}
     ZADANIA[zid] = {"stan": "w kolejce", "zdarzenia": [], "t0": time.time(), "pliki": [], "admin_id": admin["id"], "admin": admin["login"]}
     historia.utworz(admin, zid, z.opis, opcje, [t["id"] for t in podobne], z.plik)
     if z.uzyj_biblioteki:
         zdarzenie(ZADANIA[zid], "podobne", przypadki=[{"id": t["id"], "tytul": t["tytul"], "podobienstwo": t["podobienstwo"]} for t in podobne])
     baza.zapisz_zdarzenie(admin, "audyt_start", f"id={zid}; znaków={len(z.opis)}; plik={z.plik or '-'}; ai={z.zgoda_ai}; niepotw={z.niepotwierdzone}; "
-                          f"model={ust['model']}; limit={ust['limit_kosztu']}; "
+                          f"model={ust['model']}; "
                           f"biblioteka={'wyłączona' if not z.uzyj_biblioteki else ','.join(str(t['id']) for t in podobne) or 'brak podobnych'}")
     KOLEJKA.append(zid)
     _odswiez_kolejke()

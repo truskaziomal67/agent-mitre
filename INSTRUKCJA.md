@@ -34,7 +34,7 @@ Autostart po zalogowaniu do komputera (opcjonalnie): `./zainstaluj-usluge.sh --w
    Gotowe audyty są w „Moich audytach”: PDF, podgląd, Word, Markdown, szczegóły i przycisk „Do biblioteki”. Widzisz tylko własne.
 2. Zakładka **Biblioteka przypadków**: Twoja lokalna baza zanonimizowanych incydentów z zatwierdzonymi technikami ATT&CK. Agent szuka w niej podobnych przypadków. Nie wpisuj tu danych
    osobowych ani nazw firm (aplikacja blokuje PESEL, NIP, e-mail, IP, numery kart/kont/telefonów). Własne wpisy możesz zmieniać i usuwać.
-3. Zakładka **Ustawienia**: wygląd (motyw, kolor akcentu, rozmiar tekstu), model i limit kosztu audytu, a także konto: zmiana hasła, logowanie dwuskładnikowe (zalecane), aktywne sesje i Twoja aktywność.
+3. Zakładka **Ustawienia**: wygląd (motyw, kolor akcentu, rozmiar tekstu), model agenta, a także konto: zmiana hasła, logowanie dwuskładnikowe (zalecane), aktywne sesje i Twoja aktywność.
 4. Wymiana biblioteki z autorem: `./admin.sh eksport-biblioteki plik.json` oraz `./admin.sh import-biblioteki plik.json`.
 
 ## Przydatne polecenia (w `aplikacja-web`)

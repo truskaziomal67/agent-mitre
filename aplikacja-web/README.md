@@ -26,7 +26,7 @@ niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone)
 - **Historia:** „Moje audyty” w bazie: stan, koszt, czas, pliki, przebieg; każdy widzi tylko własne (cudze dają 404). Istniejące pliki PDF bez właściciela przypisuje twórca:
   `./admin.sh przypisz-audyty <login>` (bez tego nikt ich nie widzi w aplikacji).
 - **Pliki wynikowe:** PDF, podgląd PDF w oknie aplikacji, Markdown (źródło zapisywane obok PDF przez generator) i Word (tworzony na żądanie z Markdown; dla audytów sprzed tej funkcji brak źródła).
-- **Koszt i model:** w Ustawieniach wybierasz model (Sonnet domyślnie, Opus) i limit kosztu jednego audytu (1/2/5 USD albo bez limitu); po przekroczeniu audyt jest przerywany ze stanem „limit kosztu”.
+- **Koszt i model:** w Ustawieniach wybierasz model (Sonnet domyślnie, Opus). Aplikacja nie ogranicza kosztu audytu (typowy audyt to ok. 0,5 USD w przeliczeniu na tokeny; Opus kosztuje kilka razy więcej).
 - **Do biblioteki:** z gotowego audytu jednym kliknięciem powstaje szkic przypadku (opis i techniki z tabeli audytu); techniki wskazał agent, więc człowiek je zatwierdza.
 
 ## Administratorzy i konto
@@ -77,7 +77,7 @@ Zakładka „Biblioteka przypadków”: zanonimizowany opis incydentu z zatwierd
 - **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku.
 
 ## Ustawienia użytkownika
-Wygląd (motyw automatyczny/jasny/ciemny, 6 palet akcentu z kontrastem co najmniej 4,5:1 w obu motywach, rozmiar tekstu, gęstość, animacje) oraz audyt (model, limit kosztu, domyślne opcje) zapisują się na koncie
+Wygląd (motyw automatyczny/jasny/ciemny, 6 palet akcentu z kontrastem co najmniej 4,5:1 w obu motywach, rozmiar tekstu, gęstość, animacje) oraz audyt (model, domyślne opcje) zapisują się na koncie
 i obowiązują na każdym urządzeniu. Ostatni wygląd jest też w `localStorage`, żeby motyw stosował się przed wyświetleniem strony. **Nowe ustawienie** dodajesz w `ustawienia.py` (słownik `SCHEMAT`: formularz i walidacja
 biorą dane stamtąd); jeśli zmienia wygląd, dopisz regułę `:root[data-<klucz>="<wartość>"]` w `statyczne/styl.css` oraz wartość w `statyczne/motyw.js` i `STYLOWE` w `statyczne/ustawienia.js` (testy wykryją rozjazd).
 

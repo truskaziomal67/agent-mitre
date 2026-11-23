@@ -31,9 +31,6 @@ SCHEMAT = {
     "model": {"typ": "wybor", "domyslne": "sonnet", "grupa": "Audyt", "etykieta": "Model agenta",
               "opis": "Sonnet jest szybszy i tańszy. Opus bywa dokładniejszy, ale kosztuje kilka razy więcej i może być niedostępny w Twoim planie.",
               "wartosci": [("sonnet", "Sonnet (domyślny)"), ("opus", "Opus")]},
-    "limit_kosztu": {"typ": "wybor", "domyslne": "5", "grupa": "Audyt", "etykieta": "Limit kosztu jednego audytu",
-                     "opis": "Po przekroczeniu audyt jest przerywany. To szacunek w USD w przeliczeniu na tokeny (przy abonamencie nie jest to osobna opłata).",
-                     "wartosci": [("1", "1 USD"), ("2", "2 USD"), ("5", "5 USD (domyślny)"), ("brak", "Bez limitu")]},
 }
 
 
