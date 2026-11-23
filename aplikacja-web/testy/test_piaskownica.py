@@ -114,10 +114,12 @@ class TestBramkaZPrywatnymTmp(unittest.TestCase):
 
         def decyzja(cmd):
             return type(asyncio.run(bramka.bramka("Bash", {"command": cmd}, None))).__name__
-        for dozwolone in ('rm "$TMPDIR/plik.md"', "rm ${TMPDIR}/a", f"rm {piaskownica.KATALOG_TMP}/x", "rm /tmp/x", 'rm -f "$TMPDIR"/a "$TMPDIR"/b',
-                          "cd /tmp && rm -f /tmp/a.txt", f"rm -rf {piaskownica.KATALOG_TMP}/claude-1000/lo"):
+        import shlex
+        tmp = shlex.quote(str(piaskownica.KATALOG_TMP))      # agent cytuje ścieżki, więc ścieżki ze spacjami są poprawne
+        for dozwolone in ('rm "$TMPDIR/plik.md"', "rm ${TMPDIR}/a", f"rm {tmp}/x", "rm /tmp/x", 'rm -f "$TMPDIR"/a "$TMPDIR"/b',
+                          "cd /tmp && rm -f /tmp/a.txt", f"rm -rf {tmp}/claude-1000/lo"):
             self.assertEqual(decyzja(dozwolone), "PermissionResultAllow", dozwolone)
-        for zabronione in ("rm -rf ~/Documents", f"rm {konfig.KAT}/audtyt/cos.pdf", "rm audtyt/x.pdf",
+        for zabronione in ("rm -rf ~/Documents", f"rm {shlex.quote(str(konfig.KAT))}/audtyt/cos.pdf", "rm audtyt/x.pdf",
                            "rm -rf ~/Documents; echo /tmp",                       # „/tmp” gdzieś w poleceniu nie uprawnia do usuwania czegokolwiek
                            "rm /tmp/../etc/passwd", 'rm "$TMPDIR"/../../x', "rm /tmp/x ~/y", "cd /tmp && rm ~/x", "cd /tmp && rm -f *.tmp",
                            "rm", "rm -rf /", 'echo "/tmp" && rm -rf $HOME/x', "ls /tmp | xargs rm"):
