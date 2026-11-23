@@ -4,11 +4,21 @@ Strona, na której zalogowany administrator wkleja opis incydentu albo wczytuje 
 mitre (Claude, Agent SDK) przygotowuje audyt ISO/IEC 27001:2022 w PDF. Instrukcja agenta to `../agenty/agent-mitre.md`
 (jedno źródło prawdy), narzędzia to te same skrypty z `../narzedzia/`.
 
-## Uruchomienie
-    ./admin.sh dodaj <login>     # pierwsze konto (hasło podajesz interaktywnie)
-    ./uruchom.sh                 # potem otwórz http://127.0.0.1:8765/ i zaloguj się
-Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_MODEL` (domyślnie `sonnet`), `MITRE_BAZA` (ścieżka bazy).
-Wymaga zalogowanego Claude Code (`claude`) na tym komputerze oraz LibreOffice i `pdftotext`.
+## Instalacja i uruchomienie (lokalnie, na własnym koncie Claude)
+Aplikacja jest przeznaczona do pracy **lokalnej**: każdy użytkownik instaluje własną kopię i korzysta z **własnego konta Claude** zalogowanego
+na swoim komputerze. Nie ma wspólnych poświadczeń ani udostępniania czyjegoś abonamentu (zgodnie z zasadami Anthropic: logowanie abonamentem
+Free/Pro/Max w cudzej aplikacji sieciowej jest niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone).
+
+    ./instaluj.sh              # raz: sprawdzenie systemu, pakiety, pobranie baz wiedzy, konto administratora
+    ./uruchom.sh               # potem http://127.0.0.1:8765/
+
+- Serwer **nie startuje**, jeśli komputer nie ma zalogowanego Claude Code (albo własnego `ANTHROPIC_API_KEY`), LibreOffice, `pdftotext`
+  i pobranych baz; wypisuje, czego brakuje i jak to naprawić (`python3 sprawdz_srodowisko.py --pelne` robi to samo na żądanie).
+- Nagłówek strony pokazuje, z którego konta Claude (zamaskowanego) rozliczane są audyty.
+- Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_MODEL` (domyślnie `sonnet`), `MITRE_BAZA` (ścieżka bazy).
+- Aplikacja nie zależy od nazwy ani położenia katalogu: wszystkie ścieżki są względne. Instrukcje agentów w `../agenty/*.md` są szablonami
+  ze znacznikiem `{{KAT}}`, który aplikacja podstawia przy każdym audycie (`../agenty/zainstaluj.sh` robi to samo dla agentów w Claude Code).
+- Paczka dla testera: `../zbuduj-paczke.sh` (tylko zacommitowane pliki, bez audytów, kont, bibliotek i baz); instrukcja w `../INSTRUKCJA.md`.
 
 ## Administratorzy (tylko Ty jako twórca)
 Konta zakłada wyłącznie twórca z powłoki; aplikacja webowa nie ma rejestracji ani zarządzania kontami (to sprawdza test).
@@ -42,6 +52,9 @@ Zakładka „Biblioteka przypadków”: każdy administrator może dodać zanoni
   podobieństwa) i podaje je w zadaniu jako dane pomocnicze (bez dostępu agenta do bazy). Agent traktuje je jako podpowiedzi kandydatów
   i musi potwierdzić każdą technikę cytatem z NOWEGO opisu. Audyt ma podsekcję „Podobne incydenty z biblioteki” (nr, tytuł,
   podobieństwo, techniki wspólne, bez przepisywania opisów). Opcję można wyłączyć przy uruchamianiu audytu.
+- **Wymiana między instalacjami:** każda instalacja ma własną bibliotekę (widoczną dla jej administratorów). Przypadki można przekazać
+  plikiem: `./admin.sh eksport-biblioteki plik.json` i `./admin.sh import-biblioteki plik.json` (import przechodzi tę samą walidację i blokadę
+  danych wrażliwych, duplikaty są pomijane, autor oznaczany jako `import/<autor>`).
 - **Poufność:** fragmenty użytych przypadków (do 700 znaków każdy) trafiają do modelu razem z nowym opisem.
 - **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), a
   `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku (leave-one-out). Przy <10
@@ -67,8 +80,8 @@ modelu. Audyt: ok. 2–4 minuty i ok. $0,5. Naraz działa jeden audyt. Gdy agent
 
 ## Testy
     .venv/bin/python -m unittest discover -s testy      # baza, logowanie, pliki, bramka agenta; nie uruchamia agenta (bez kosztów)
-(`httpx` jest potrzebny tylko do testów: `.venv/bin/pip install httpx`.)
+(Do testów: `.venv/bin/pip install -r requirements-dev.txt`.)
 
 ## Układ plików
-`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
+`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `sprawdz_srodowisko.py` · `instaluj.sh` · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
 `statyczne/styl.css`, `app.js`, `logowanie.js`
