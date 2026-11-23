@@ -108,16 +108,22 @@ class TestBramkaZPrywatnymTmp(unittest.TestCase):
             self.assertIn(Path("/tmp").resolve(), bramka.dozwolone_sciezki())    # bez piaskownicy agent używa systemowego /tmp
             self.assertTrue(bramka.sciezka_ok("/tmp/jakis-plik"))
 
-    def test_rm_tylko_dla_plikow_tymczasowych(self):
+    def test_rm_tylko_dla_jednoznacznie_wskazanych_plikow_tymczasowych(self):
         import asyncio
         import bramka
 
         def decyzja(cmd):
             return type(asyncio.run(bramka.bramka("Bash", {"command": cmd}, None))).__name__
-        for dozwolone in ('rm "$TMPDIR/plik.md"', "rm ${TMPDIR}/a", f"rm {piaskownica.KATALOG_TMP}/x", "rm /tmp/x"):
+        for dozwolone in ('rm "$TMPDIR/plik.md"', "rm ${TMPDIR}/a", f"rm {piaskownica.KATALOG_TMP}/x", "rm /tmp/x", 'rm -f "$TMPDIR"/a "$TMPDIR"/b',
+                          "cd /tmp && rm -f /tmp/a.txt", f"rm -rf {piaskownica.KATALOG_TMP}/claude-1000/lo"):
             self.assertEqual(decyzja(dozwolone), "PermissionResultAllow", dozwolone)
-        for zabronione in ("rm -rf ~/Documents", f"rm {konfig.KAT}/audtyt/cos.pdf", "rm audtyt/x.pdf"):
+        for zabronione in ("rm -rf ~/Documents", f"rm {konfig.KAT}/audtyt/cos.pdf", "rm audtyt/x.pdf",
+                           "rm -rf ~/Documents; echo /tmp",                       # „/tmp” gdzieś w poleceniu nie uprawnia do usuwania czegokolwiek
+                           "rm /tmp/../etc/passwd", 'rm "$TMPDIR"/../../x', "rm /tmp/x ~/y", "cd /tmp && rm ~/x", "cd /tmp && rm -f *.tmp",
+                           "rm", "rm -rf /", 'echo "/tmp" && rm -rf $HOME/x', "ls /tmp | xargs rm"):
             self.assertEqual(decyzja(zabronione), "PermissionResultDeny", zabronione)
+        self.assertEqual(decyzja("echo format dysku; ls /tmp"), "PermissionResultAllow")        # brak rm: bez zmian
+        self.assertEqual(decyzja("pdftotext -layout plik.pdf -"), "PermissionResultAllow")       # słowo „rm” jako część innego (np. „format”)
 
 
 class TestWlaczanieIDostepnosc(unittest.TestCase):

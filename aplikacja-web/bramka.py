@@ -1,6 +1,7 @@
 """Ograniczenia narzędzi agenta: lista zakazów dla Basha, dostęp do plików tylko w repozytorium i /tmp (to NIE jest piaskownica, patrz piaskownica.py)."""
 import os
 import re
+import shlex
 from pathlib import Path
 
 from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny
@@ -57,14 +58,37 @@ def bez_danych_heredoc(cmd):
     return HEREDOC.sub(zamien, cmd)
 
 
+def _argument_tymczasowy(arg):
+    """Czy argument rm jednoznacznie wskazuje plik w katalogu tymczasowym agenta: bezwzględna ścieżka w /tmp lub w prywatnym katalogu, albo $TMPDIR/…, bez `..`."""
+    arg = arg.replace("${TMPDIR}", "$TMPDIR")
+    if ".." in arg.split("/") or "~" in arg:
+        return False
+    return (arg.startswith(("/tmp/", "$TMPDIR/", str(piaskownica.KATALOG_TMP) + "/")) or "/.agent-tmp/" in arg) and not arg.startswith("$TMPDIR/..")
+
+
+def rm_dozwolone(cmd):
+    """Każde użycie rm w poleceniu (po rozdzieleniu na `;`, `&&`, `||`, `|`) musi mieć co najmniej jeden argument i wszystkie argumenty w katalogu tymczasowym."""
+    for fragment in re.split(r"[;&|\n]+", cmd):
+        try:
+            tokeny = shlex.split(fragment)
+        except ValueError:
+            return False if re.search(r"\brm\b", fragment) else True
+        for i, t in enumerate(tokeny):
+            if t == "rm":
+                argumenty = [x for x in tokeny[i + 1:] if not x.startswith("-")]
+                if not argumenty or not all(_argument_tymczasowy(x) for x in argumenty):
+                    return False
+    return not (re.search(r"\brm\b", cmd) and not re.search(r"(^|[;&|\s])rm\s", cmd))
+
+
 async def bramka(nazwa, dane, kontekst):
     """Wywoływana dla narzędzi spoza allowed_tools. Druga warstwa obrony obok piaskownicy."""
     if nazwa == "Bash":
         cmd = bez_danych_heredoc(dane.get("command", ""))
         if ZAKAZ_BASH.search(cmd):
             return PermissionResultDeny(message="Polecenie zablokowane przez aplikację (sieć, system, dane uwierzytelniające).")
-        if re.search(r"\brm\b", cmd) and not re.search(r"/tmp|\.agent-tmp|\$\{?TMPDIR", cmd):
-            return PermissionResultDeny(message="rm dozwolone tylko dla plików tymczasowych (/tmp lub $TMPDIR).")
+        if re.search(r"\brm\b", cmd) and not rm_dozwolone(cmd):
+            return PermissionResultDeny(message="rm dozwolone tylko dla jednoznacznie wskazanych plików tymczasowych (/tmp/…, $TMPDIR/…).")
         return PermissionResultAllow(updated_input=dane)
     if nazwa in ("Read", "Grep", "Glob"):
         sciezka = dane.get("file_path") or dane.get("path") or str(konfig.KAT)
