@@ -149,6 +149,13 @@ function pokazWynik(tekst, blad) {
   w.className = "wynik" + (blad ? " blad" : "");
   w.innerHTML = "<h3>" + (blad ? "Audyt zakończony błędem" : "Podsumowanie od agenta") + "</h3>" + markdown(tekst);
 }
+function pokazPodobne(lista) {
+  const el = $("podobne");
+  el.classList.remove("ukryte");
+  el.textContent = lista.length
+    ? "Podobne przypadki z biblioteki użyte jako podpowiedź: " + lista.map((t) => `#${t.id} „${t.tytul}” (${t.podobienstwo})`).join("; ")
+    : "W bibliotece nie ma podobnych przypadków, więc agent pracuje bez podpowiedzi.";
+}
 function zakoncz() {
   clearInterval(zegar);
   wTrakcie = false;
@@ -161,13 +168,13 @@ $("start").addEventListener("click", async () => {
   const tekst = $("opis").value.trim();
   if (tekst.length < MIN_ZNAKOW) { pokazZakladke("tekst"); $("opis").focus(); odswiezLicznik(); $("wskazowka").textContent = "Opis jest za krótki (min. 20 znaków)."; $("wskazowka").classList.add("zle"); return; }
   wTrakcie = true; $("start").disabled = true; $("start-info").textContent = "Audyt trwa…";
-  $("postep").classList.remove("ukryte"); $("wynik").className = "wynik ukryte"; $("dziennik").textContent = "";
+  $("postep").classList.remove("ukryte"); $("wynik").className = "wynik ukryte"; $("podobne").classList.add("ukryte"); $("dziennik").textContent = "";
   ustawStan("Uruchamianie agenta…", "praca"); $("czas").textContent = "";
   $("postep").scrollIntoView({ behavior: "smooth", block: "start" });
   let r;
   try {
     r = await api("/api/audyt", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ opis: tekst, zgoda_ai: $("ai").checked, niepotwierdzone: $("niepotw").checked, plik: nazwaPliku }) });
+      body: JSON.stringify({ opis: tekst, zgoda_ai: $("ai").checked, niepotwierdzone: $("niepotw").checked, plik: nazwaPliku, uzyj_biblioteki: $("uzyj-bib").checked }) });
   } catch { zakoncz(); ustawStan("Nie udało się połączyć z serwerem.", "blad"); return; }
   if (!r.ok) { ustawStan(await komunikatBledu(r), "blad"); zakoncz(); return; }
   const { id } = await r.json();
@@ -177,7 +184,8 @@ $("start").addEventListener("click", async () => {
   const es = new EventSource("/api/audyt/" + id + "/zdarzenia");
   es.onmessage = (e) => {
     const z = JSON.parse(e.data);
-    if (z.typ === "narzedzie") { dopiszKrok("", `[${z.t}s] ${z.nazwa}: ${z.wejscie}`); ustawStan("Agent pracuje: " + z.nazwa, "praca"); }
+    if (z.typ === "podobne") pokazPodobne(z.przypadki);
+    else if (z.typ === "narzedzie") { dopiszKrok("", `[${z.t}s] ${z.nazwa}: ${z.wejscie}`); ustawStan("Agent pracuje: " + z.nazwa, "praca"); }
     else if (z.typ === "tekst") dopiszKrok("znacznik", z.tekst);
     else if (z.typ === "wynik") { pokazWynik(z.tekst, z.blad); dopiszKrok(z.blad ? "blad" : "znacznik", `Koniec pracy agenta (tury: ${z.tury}, koszt ok. $${(z.koszt ?? 0).toFixed(2)}).`); }
     else if (z.typ === "blad") { dopiszKrok("blad", z.tekst); pokazWynik(z.tekst, true); }
@@ -201,3 +209,137 @@ $("wyloguj").addEventListener("click", async () => {
 api("/api/ja").then((r) => r.json()).then((d) => { $("login").textContent = d.login; }).catch(() => {});
 odswiezLicznik();
 odswiezListe();
+
+
+/* ---------- widoki ---------- */
+function pokazWidok(nazwa) {
+  const bib = nazwa === "biblioteka";
+  $("widok-audyt").classList.toggle("ukryte", bib);
+  $("widok-biblioteka").classList.toggle("ukryte", !bib);
+  $("nav-audyt").setAttribute("aria-current", bib ? "false" : "page");
+  $("nav-biblioteka").setAttribute("aria-current", bib ? "page" : "false");
+  if (bib) odswiezBiblioteke();
+  history.replaceState(null, "", bib ? "#biblioteka" : location.pathname);
+}
+$("nav-audyt").addEventListener("click", () => pokazWidok("audyt"));
+$("nav-biblioteka").addEventListener("click", () => pokazWidok("biblioteka"));
+
+/* ---------- biblioteka przypadków ---------- */
+let przypadkiWszystkie = [];
+function chipyTechnik(techniki) {
+  const w = tworz("div", "chipy");
+  for (const t of techniki) { const c = tworz("span", "chip", t.id); c.title = t.nazwa || ""; w.append(c); }
+  return w;
+}
+function rysujPrzypadki() {
+  const q = $("b-szukaj").value.trim().toLowerCase(), lista = $("b-lista");
+  lista.textContent = "";
+  const widoczne = przypadkiWszystkie.filter((p) =>
+    (p.tytul + " " + p.autor + " " + p.techniki.map((t) => t.id + " " + t.nazwa).join(" ")).toLowerCase().includes(q));
+  if (!widoczne.length) {
+    const li = tworz("li"); li.append(tworz("span", "pusto", przypadkiWszystkie.length ? "Brak pasujących przypadków." : "Biblioteka jest jeszcze pusta."));
+    lista.append(li); return;
+  }
+  for (const p of widoczne) {
+    const li = tworz("li");
+    li.append(tworz("strong", "", `#${p.id} ${p.tytul}`), tworz("small", "", `${p.autor} · ${p.data}`), chipyTechnik(p.techniki));
+    const det = tworz("details"), sum = tworz("summary", "", "Pokaż opis"), tresc = tworz("div", "opis-przypadku", "");
+    det.append(sum, tresc);
+    det.addEventListener("toggle", async () => {
+      if (!det.open || tresc.dataset.wczytany) return;
+      tresc.textContent = "Ładowanie…";
+      const r = await api("/api/przypadki/" + p.id);
+      tresc.textContent = r.ok ? (await r.json()).opis : "Nie udało się wczytać opisu.";
+      tresc.dataset.wczytany = r.ok ? "1" : "";
+    });
+    li.append(det);
+    if (p.pdf) { const a = tworz("a", "", "Pobierz PDF audytu"); a.href = `/api/przypadki/${p.id}/pdf`; li.append(a); }
+    lista.append(li);
+  }
+}
+async function odswiezBiblioteke() {
+  try { const r = await api("/api/przypadki"); przypadkiWszystkie = r.ok ? await r.json() : []; } catch { przypadkiWszystkie = []; }
+  rysujPrzypadki();
+}
+$("b-szukaj").addEventListener("input", rysujPrzypadki);
+
+function licznikBiblioteki() {
+  const n = $("b-opis").value.trim().length;
+  $("b-licznik").textContent = $("b-opis").value.length + " / " + MAKS_ZNAKOW;
+  const za_krotki = n > 0 && n < 100;
+  $("b-opis-info").textContent = za_krotki ? `Jeszcze ${100 - n} znaków do minimum.` : "Minimum 100 znaków.";
+  $("b-opis-info").classList.toggle("zle", za_krotki);
+}
+$("b-opis").addEventListener("input", licznikBiblioteki);
+
+$("b-plik").addEventListener("change", async (e) => {
+  const plik = e.target.files[0]; e.target.value = "";
+  if (!plik) return;
+  $("b-opis-info").textContent = "Wczytywanie: " + plik.name + "…";
+  try {
+    const r = await api("/api/plik", { method: "POST", headers: { "X-Nazwa-Pliku": encodeURIComponent(plik.name) }, body: plik });
+    if (!r.ok) { $("b-opis-info").textContent = await komunikatBledu(r); $("b-opis-info").classList.add("zle"); return; }
+    const d = await r.json();
+    $("b-opis").value = d.tekst; licznikBiblioteki();
+    $("b-opis-info").textContent = `Wczytano „${d.nazwa}” (${d.znakow} znaków). Sprawdź tekst, czy jest zanonimizowany.`;
+  } catch (err) { if (err.message !== "Sesja wygasła") $("b-opis-info").textContent = "Nie udało się wysłać pliku."; }
+});
+
+function listaTechnik() { return $("b-techniki").value.split(/[\s,;]+/).filter(Boolean); }
+async function sprawdzTechniki() {
+  const info = $("b-techniki-info"); info.textContent = ""; info.classList.remove("zle");
+  const ids = listaTechnik();
+  if (!ids.length) { info.textContent = "Podaj co najmniej jedną technikę."; info.classList.add("zle"); return false; }
+  const r = await api("/api/techniki/sprawdz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ techniki: ids }) });
+  if (!r.ok) { info.textContent = await komunikatBledu(r); info.classList.add("zle"); return false; }
+  const ul = tworz("ul", "nazwy-technik");
+  for (const t of await r.json()) ul.append(tworz("li", "", `${t.id}: ${t.nazwa}`));
+  info.append(ul);
+  return true;
+}
+$("b-sprawdz").addEventListener("click", sprawdzTechniki);
+
+function pokazBladBiblioteki(tekst, wykryto) {
+  const k = $("b-blad");
+  k.textContent = tekst;
+  if (wykryto && wykryto.length) {
+    const ul = tworz("ul");
+    for (const w of wykryto) ul.append(tworz("li", "", `${w.typ}: ${w.liczba} (np. ${w.przyklad})`));
+    k.append(ul);
+  }
+  k.classList.remove("ukryte");
+}
+async function doBase64(plik) {
+  const buf = new Uint8Array(await plik.arrayBuffer());
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+$("b-dodaj").addEventListener("click", async () => {
+  $("b-blad").classList.add("ukryte"); $("b-info").textContent = "";
+  const tytul = $("b-tytul").value.trim(), opis = $("b-opis").value.trim();
+  if (tytul.length < 5) { pokazBladBiblioteki("Podaj tytuł (min. 5 znaków)."); return; }
+  if (opis.length < 100) { pokazBladBiblioteki("Opis jest za krótki (min. 100 znaków)."); return; }
+  if (!$("b-anon").checked) { pokazBladBiblioteki("Potwierdź, że tekst jest zanonimizowany."); return; }
+  $("b-dodaj").disabled = true;
+  try {
+    const plik = $("b-pdf").files[0];
+    if (plik && plik.size > 5 * 1024 * 1024) { pokazBladBiblioteki("Załącznik PDF jest za duży (max 5 MB)."); return; }
+    const ciało = { tytul, opis, techniki: listaTechnik(), zanonimizowane: true, pdf_b64: plik ? await doBase64(plik) : null };
+    const r = await api("/api/przypadki", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ciało) });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      pokazBladBiblioteki(typeof e.detail === "string" ? e.detail : "Błąd " + r.status, e.wykryto);
+      return;
+    }
+    const { id } = await r.json();
+    $("b-tytul").value = ""; $("b-opis").value = ""; $("b-techniki").value = ""; $("b-pdf").value = ""; $("b-anon").checked = false;
+    $("b-techniki-info").textContent = "Oddziel przecinkami lub spacjami."; licznikBiblioteki();
+    $("b-info").textContent = `Dodano przypadek nr ${id}.`;
+    odswiezBiblioteke();
+  } catch (err) {
+    if (err.message !== "Sesja wygasła") pokazBladBiblioteki("Nie udało się zapisać przypadku.");
+  } finally { $("b-dodaj").disabled = false; }
+});
+
+if (location.hash === "#biblioteka") pokazWidok("biblioteka");

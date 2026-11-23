@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 import baza
 import pliki
+import przypadki
 
 APP = Path(__file__).resolve().parent
 KAT = APP.parent                                       # koło cyber
@@ -184,13 +185,21 @@ class Zlecenie(BaseModel):
     zgoda_ai: bool = False         # świadoma zgoda użytkownika na dodatkowe wywołanie --ai (drugi model)
     niepotwierdzone: bool = False  # doniesienie prasowe/forum o prawdziwym zdarzeniu: maskowanie nazw, ustalenia warunkowe
     plik: str | None = Field(default=None, max_length=200)   # tylko nazwa do dziennika
+    uzyj_biblioteki: bool = True   # podobne przypadki z wspólnej biblioteki jako kontekst (ich fragmenty trafiają do modelu)
 
 
-def prompt_zadania(z):
+def prompt_zadania(z, podobne=None):
     uwagi = ["Użytkownik wprost zezwala na użycie --ai (opis idzie do API Anthropic)." if z.zgoda_ai
              else "Brak zgody na --ai: nie używaj --ai."]
     if z.niepotwierdzone:
         uwagi.append("To niepotwierdzone doniesienie o prawdziwym zdarzeniu: zastosuj zasadę maskowania nazw i ustaleń warunkowych.")
+    if z.uzyj_biblioteki:
+        uwagi.append(przypadki.blok_dla_agenta(podobne or []))
+        uwagi.append("Przypadki z biblioteki to wyłącznie podpowiedzi kandydatów: każdą technikę potwierdź cytatem z OPISU poniżej i nie "
+                     "przenoś technik, których ten opis nie uzasadnia. Wypełnij podsekcję „Podobne incydenty z biblioteki” w sekcji 15 "
+                     "(nr, tytuł, podobieństwo, techniki wspólne), bez przepisywania opisów.")
+    else:
+        uwagi.append("Biblioteka przypadków nie jest używana w tym zadaniu: w podsekcji „Podobne incydenty z biblioteki” wpisz „brak”.")
     uwagi.append(f"Szablon audytu dla tej instalacji aplikacji: {SZABLON} (przeczytaj go zamiast szablony/audyt-iso27001-szablon.md; "
                  "obowiązuje ta sama struktura sekcji).")
     return ("Przygotuj pełny audyt ISO/IEC 27001:2022 (PDF w audtyt/) dla incydentu opisanego między znacznikami. "
@@ -203,7 +212,7 @@ def zdarzenie(zadanie, typ, **dane):
     zadanie["zdarzenia"].append({"typ": typ, "t": round(time.time() - zadanie["start"], 1), **dane})
 
 
-async def wykonaj(zid, z, admin):
+async def wykonaj(zid, z, admin, podobne):
     zad = ZADANIA[zid]
     async with BLOKADA:
         zad["start"] = time.time()
@@ -214,7 +223,7 @@ async def wykonaj(zid, z, admin):
             allowed_tools=[], disallowed_tools=["Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"],
             can_use_tool=bramka, setting_sources=[], permission_mode="default")
         try:
-            async for m in query(prompt=prompt_zadania(z), options=opcje):
+            async for m in query(prompt=prompt_zadania(z, podobne), options=opcje):
                 if isinstance(m, AssistantMessage):
                     for b in m.content:
                         if isinstance(b, TextBlock) and b.text.strip():
@@ -241,9 +250,13 @@ async def nowy_audyt(z: Zlecenie, admin=Depends(wymagaj_admina)):
     if BLOKADA.locked():
         raise HTTPException(409, "Trwa inny audyt. Poczekaj na jego zakończenie.")
     zid = secrets.token_hex(6)
+    podobne = await asyncio.to_thread(przypadki.podobne, z.opis) if z.uzyj_biblioteki else []
     ZADANIA[zid] = {"stan": "w kolejce", "zdarzenia": [], "start": time.time(), "pliki": [], "admin": admin["login"]}
-    baza.zapisz_zdarzenie(admin, "audyt_start", f"znaków={len(z.opis)}; plik={z.plik or '-'}; ai={z.zgoda_ai}; niepotw={z.niepotwierdzone}")
-    asyncio.create_task(wykonaj(zid, z, admin))
+    if z.uzyj_biblioteki:
+        zdarzenie(ZADANIA[zid], "podobne", przypadki=[{"id": t["id"], "tytul": t["tytul"], "podobienstwo": t["podobienstwo"]} for t in podobne])
+    baza.zapisz_zdarzenie(admin, "audyt_start", f"znaków={len(z.opis)}; plik={z.plik or '-'}; ai={z.zgoda_ai}; niepotw={z.niepotwierdzone}; "
+                          f"biblioteka={'wyłączona' if not z.uzyj_biblioteki else ','.join(str(t['id']) for t in podobne) or 'brak podobnych'}")
+    asyncio.create_task(wykonaj(zid, z, admin, podobne))
     return {"id": zid}
 
 
@@ -265,6 +278,61 @@ async def wczytaj_plik(request: Request, admin=Depends(wymagaj_admina)):
         raise HTTPException(e.kod, e.komunikat)
     baza.zapisz_zdarzenie(admin, "plik_wczytany", f"{Path(nazwa).name}; bajtów={len(dane)}; znaków={n}")
     return {"nazwa": Path(nazwa).name, "tekst": tekst, "znakow": n}
+
+
+class PrzypadekIn(BaseModel):
+    tytul: str = Field(max_length=200)
+    opis: str = Field(max_length=pliki.MAKS_ZNAKOW + 1000)
+    techniki: list[str] = Field(max_length=100)
+    zanonimizowane: bool = False
+    pdf_b64: str | None = Field(default=None, max_length=7_200_000)
+
+
+class TechnikiIn(BaseModel):
+    techniki: list[str] = Field(max_length=100)
+
+
+def blad_przypadku(e):
+    return JSONResponse({"detail": str(e), "wykryto": getattr(e, "wykryto", [])}, status_code=422)
+
+
+@app.get("/api/przypadki")
+async def przypadki_lista(admin=Depends(wymagaj_admina)):
+    return przypadki.lista()
+
+
+@app.post("/api/przypadki")
+async def przypadki_dodaj(dane: PrzypadekIn, admin=Depends(wymagaj_admina)):
+    try:
+        pid = await asyncio.to_thread(przypadki.dodaj, admin, dane.tytul, dane.opis, dane.techniki, dane.zanonimizowane, dane.pdf_b64)
+    except baza.BladAplikacji as e:
+        return blad_przypadku(e)
+    return {"id": pid}
+
+
+@app.post("/api/techniki/sprawdz")
+async def techniki_sprawdz(dane: TechnikiIn, admin=Depends(wymagaj_admina)):
+    try:
+        return przypadki.sprawdz_techniki(dane.techniki)
+    except baza.BladAplikacji as e:
+        return blad_przypadku(e)
+
+
+@app.get("/api/przypadki/{pid}")
+async def przypadki_jeden(pid: int, admin=Depends(wymagaj_admina)):
+    p = przypadki.pobierz(pid)
+    if not p:
+        raise HTTPException(404, "Nie ma takiego przypadku")
+    return p
+
+
+@app.get("/api/przypadki/{pid}/pdf")
+async def przypadki_pdf(pid: int, admin=Depends(wymagaj_admina)):
+    w = przypadki.pobierz_pdf(pid)
+    if not w:
+        raise HTTPException(404, "Ten przypadek nie ma załącznika PDF")
+    baza.zapisz_zdarzenie(admin, "przypadek_pdf_pobrany", f"id={pid}")
+    return Response(w[0], media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="przypadek-{pid}.pdf"'})
 
 
 @app.get("/api/audyt/{zid}/zdarzenia")

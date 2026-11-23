@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS proby_logowania (
     udane INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_proby ON proby_logowania(login, czas);
+CREATE TABLE IF NOT EXISTS przypadki (
+    id INTEGER PRIMARY KEY,
+    autor_id INTEGER REFERENCES administratorzy(id) ON DELETE SET NULL,
+    autor_login TEXT NOT NULL,
+    tytul TEXT NOT NULL,
+    opis TEXT NOT NULL,
+    techniki TEXT NOT NULL,
+    pdf BLOB,
+    utworzono REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS dziennik (
     id INTEGER PRIMARY KEY,
     czas REAL NOT NULL,

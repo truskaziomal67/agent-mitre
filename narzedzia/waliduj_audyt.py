@@ -212,6 +212,10 @@ def waliduj(md):
                 w.blad("Sekcja 15: bilans mapowania: potwierdzone + dopisane technika nie są równe tabeli sekcji 4 "
                        f"(bilans: {', '.join(sorted(set(idy['potwierdzono']) | set(idy['dopisano'])))}; tabela: {', '.join(sorted(set(t4)))}).")
 
+    # 4c. Podsekcja o podobnych incydentach z biblioteki (sekcja 15)
+    if not re.search(r"^###\s+Podobne incydenty z biblioteki\s*$", s.get(15, ""), re.M):
+        w.ostrzez("Sekcja 15: brak podsekcji „### Podobne incydenty z biblioteki” (wpisz „brak”, jeśli biblioteka nie była użyta).")
+
     # 5. Istnienie identyfikatorów w bazach
     def sprawdz(typ, ids, etykieta):
         baza = z.get(typ)

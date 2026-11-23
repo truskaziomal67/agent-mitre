@@ -130,6 +130,9 @@ Wybrane środki D3FEND dla zmapowanych technik (po taktykach obrony: Harden, Det
 - Tryb analizy: <offline (opis nie opuścił komputera; rekomendacje AI nie były generowane, można je włączyć flagą --ai za zgodą użytkownika) albo z --ai (opis wysłany do API Anthropic za zgodą użytkownika)>.
 - Do potwierdzenia: <lista luk w wiedzy>.
 
+### Podobne incydenty z biblioteki
+- <nr i tytuł przypadku, podobieństwo oraz techniki wspólne z tym audytem; albo „brak” (biblioteka nie była użyta lub nie zawierała podobnych przypadków). Bez ujawniania treści opisów.>
+
 ## Zatwierdzenie
 | Rola | Imię i nazwisko | Data | Podpis |
 |---|---|---|---|

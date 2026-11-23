@@ -107,12 +107,12 @@ details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color
 /* --- lista audytów --- */
 .szukaj { width: 100%; padding: 10px 14px; border: 1px solid var(--linia); border-radius: 10px; background: var(--tlo); color: var(--tekst); font: inherit; margin-bottom: 8px; }
 .szukaj:focus { border-color: var(--akcent); }
-#lista { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
-#lista li { display: grid; gap: 4px; padding: 12px 2px; border-bottom: 1px solid var(--linia); }
-#lista li:last-child { border-bottom: 0; }
-#lista a { color: var(--akcent); font-weight: 600; word-break: break-word; text-decoration: none; }
-#lista a:hover { text-decoration: underline; }
-#lista small, .pusto { color: var(--przy); font-size: .85rem; }
+#lista, #b-lista { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
+#lista li, #b-lista li { display: grid; gap: 4px; padding: 12px 2px; border-bottom: 1px solid var(--linia); }
+#lista li:last-child, #b-lista li:last-child { border-bottom: 0; }
+#lista a, #b-lista a { color: var(--akcent); font-weight: 600; word-break: break-word; text-decoration: none; }
+#lista a:hover, #b-lista a:hover { text-decoration: underline; }
+#lista small, #b-lista small, .pusto { color: var(--przy); font-size: .85rem; }
 .nowy { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--ok-tlo); color: var(--ok); font-size: .75rem; font-weight: 700; }
 
 /* --- logowanie --- */
@@ -127,3 +127,28 @@ details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color
 .komunikat { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--zle-tlo); color: var(--zle); font-size: .92rem; font-weight: 600; }
 .logowanie-karta .przycisk { width: 100%; }
 .stopka-logowania { margin: 18px 0 0 !important; font-size: .85rem !important; }
+
+/* --- nawigacja widoków --- */
+.nawigacja { display: inline-flex; gap: 4px; padding: 4px; background: var(--tlo); border: 1px solid var(--linia); border-radius: 10px; }
+.nawigacja button { background: transparent; color: var(--przy); border: 0; border-radius: 7px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px; }
+.nawigacja button[aria-current="page"] { background: var(--karta); color: var(--akcent); box-shadow: 0 0 0 1px var(--linia); }
+
+/* --- biblioteka przypadków --- */
+.pole input[type="text"], .pole textarea { padding: 12px 14px; border: 1px solid var(--linia); border-radius: 10px; background: var(--tlo); color: var(--tekst); font: inherit; width: 100%; }
+.pole textarea { min-height: 170px; }
+.pole textarea.krotkie { min-height: 70px; }
+.pole input[type="file"] { color: var(--przy); font: inherit; font-size: .92rem; }
+.chipy { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--akcent-tlo); color: var(--akcent); font: .78rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; }
+.chip.ok { background: var(--ok-tlo); color: var(--ok); }
+.przypadki details { margin-top: 6px; }
+.przypadki .opis-przypadku { padding: 4px 14px 12px; font-size: .9rem; white-space: pre-wrap; word-break: break-word; }
+.komunikat ul { margin: 6px 0 0; padding-left: 20px; font-weight: 500; }
+.nazwy-technik { margin: 6px 0 0; padding: 0; list-style: none; font-size: .88rem; color: var(--tekst); }
+.nazwy-technik li { padding: 1px 0; }
+@media (max-width: 700px) { .nawigacja { order: 3; width: 100%; } .nawigacja button { flex: 1; } }
+
+/* --- drobne poprawki układu --- */
+.uzytkownik { margin-left: auto; }
+.pole input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--akcent); border-radius: 8px; background: transparent; color: var(--akcent); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
+.pole input[type="file"]::file-selector-button:hover { background: var(--akcent-tlo); }

@@ -12,3 +12,5 @@ dane/cache-d3fend/
 audtyt/*.pdf
 # baza administratorów (hasła, sesje, dziennik) - nigdy do repozytorium
 aplikacja-web/dane/
+# eksport przypadków z biblioteki aplikacji (zanonimizowane, ale prawdziwe incydenty) - nie commitować
+testy/zbior-oceny/biblioteka-*.json

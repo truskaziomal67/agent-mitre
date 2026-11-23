@@ -7,6 +7,9 @@
   ./admin.sh wylacz <login> | wlacz <login> | usun <login>
   ./admin.sh odblokuj <login>      # zdjęcie blokady po nieudanych logowaniach
   ./admin.sh dziennik [N]          # ostatnie zdarzenia (logowania, audyty, pobrania)
+  ./admin.sh przypadki             # lista przypadków we wspólnej bibliotece
+  ./admin.sh przypadek-usun <nr>   # usunięcie przypadku (tylko twórca; administratorzy w aplikacji nie mogą usuwać)
+  ./admin.sh eksportuj             # przypadki do ../testy/zbior-oceny/biblioteka-*.json (zbiór oceny, poza gitem)
 """
 import getpass
 import sys
@@ -15,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I nie dodaje katalogu skryptu
 import baza  # noqa: E402
+import przypadki  # noqa: E402
 
 
 def czas(t):
@@ -63,6 +67,28 @@ def main(argv):
         elif kmd == "dziennik":
             for z in reversed(baza.ostatnie_zdarzenia(int(arg) if arg else 50)):
                 print(f"{czas(z['czas'])}  {z['login'] or '-':<14} {z['zdarzenie']:<22} {z['szczegoly'] or ''}")
+        elif kmd == "przypadki":
+            for p in przypadki.lista():
+                print(f"#{p['id']:<4} {p['data']}  {p['autor']:<14} {p['tytul'][:50]:<50} {', '.join(t['id'] for t in p['techniki'])}")
+            print("" if przypadki.lista() else "(biblioteka jest pusta)")
+        elif kmd == "przypadek-usun" and arg and arg.isdigit():
+            p = przypadki.pobierz(int(arg))
+            if not p:
+                raise baza.BladAplikacji(f"Nie ma przypadku o numerze {arg}.")
+            if input(f"Usunąć przypadek #{arg} „{p['tytul']}” (autor {p['autor']}) bezpowrotnie? Wpisz TAK: ") == "TAK":
+                przypadki.usun(int(arg))
+                print("Usunięto.")
+            else:
+                print("Anulowano.")
+        elif kmd == "eksportuj":
+            katalog = Path(__file__).resolve().parent.parent / "testy" / "zbior-oceny"
+            katalog.mkdir(parents=True, exist_ok=True)
+            for p in przypadki.lista(z_opisem=True):
+                import json
+                (katalog / f"biblioteka-{p['id']}.json").write_text(json.dumps(
+                    {"opis": p["opis"], "oczekiwane": [t["id"] for t in p["techniki"]], "uwaga": f"biblioteka #{p['id']} (zanonimizowany, zatwierdzony przez {p['autor']})"},
+                    ensure_ascii=False, indent=1), encoding="utf-8")
+                print(f"zapisano biblioteka-{p['id']}.json")
         else:
             print(__doc__)
             return 2

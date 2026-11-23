@@ -31,6 +31,22 @@ wygasa po 2 h bezczynności lub 12 h. Po 5 nieudanych próbach logowanie konta j
 Limit 2 MB i 20 000 znaków (dłuższy opis jest odrzucany z komunikatem, nie ucinany po cichu). `.docx` czytany bez parsera XML (ochrona
 przed bombami XML/zip), `.pdf` przez `pdftotext` (limit 40 stron i 30 s; skan bez warstwy tekstowej da błąd). Pliki są niezaufane.
 
+## Wspólna biblioteka przypadków
+Zakładka „Biblioteka przypadków”: każdy administrator może dodać zanonimizowany opis incydentu wraz z zatwierdzonymi technikami ATT&CK
+(opcjonalnie z audytem w PDF, do 5 MB). Wpisy widzą wszyscy administratorzy; z aplikacji nie można ich edytować ani usuwać
+(`./admin.sh przypadki`, `./admin.sh przypadek-usun <nr>` robi to tylko twórca).
+- **Dane wrażliwe:** wymagane potwierdzenie anonimizacji oraz automatyczna blokada wykrytego PESEL, NIP, e-maila, adresu IP (poza
+  dokumentacyjnymi), numeru karty, konta (IBAN PL) i telefonu, także w załączonym PDF. Wartości nie są zwracane, tylko typ i liczba.
+  Nazw firm i instytucji maszyna nie wykryje, to odpowiedzialność autora.
+- **Jak agent z tego korzysta:** model nie jest douczany. Serwer wyszukuje do 3 najbardziej podobnych przypadków (TF-IDF, próg
+  podobieństwa) i podaje je w zadaniu jako dane pomocnicze (bez dostępu agenta do bazy). Agent traktuje je jako podpowiedzi kandydatów
+  i musi potwierdzić każdą technikę cytatem z NOWEGO opisu. Audyt ma podsekcję „Podobne incydenty z biblioteki” (nr, tytuł,
+  podobieństwo, techniki wspólne, bez przepisywania opisów). Opcję można wyłączyć przy uruchamianiu audytu.
+- **Poufność:** fragmenty użytych przypadków (do 700 znaków każdy) trafiają do modelu razem z nowym opisem.
+- **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), a
+  `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku (leave-one-out). Przy <10
+  przypadkach wynik jest tylko orientacyjny.
+
 ## Szablon raportu (po stronie serwera)
 Szablon audytu jest dołączony do aplikacji: `szablony/audyt-iso27001-szablon.md`. Agent dostaje jego pełną ścieżkę z serwera w każdym
 zadaniu, a użytkownicy strony nie potrzebują go u siebie (strona tylko wysyła opis i pobiera PDF). Oryginał jest w `../szablony/`
@@ -54,5 +70,5 @@ modelu. Audyt: ok. 2–4 minuty i ok. $0,5. Naraz działa jeden audyt. Gdy agent
 (`httpx` jest potrzebny tylko do testów: `.venv/bin/pip install httpx`.)
 
 ## Układ plików
-`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
+`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
 `statyczne/styl.css`, `app.js`, `logowanie.js`

@@ -14,6 +14,10 @@
         <h1>Agent mitre</h1>
         <span>Opis incydentu → audyt ISO/IEC 27001:2022 (PDF)</span>
       </div>
+      <nav class="nawigacja" aria-label="Widoki aplikacji">
+        <button type="button" id="nav-audyt" aria-current="page">Audyt</button>
+        <button type="button" id="nav-biblioteka">Biblioteka przypadków</button>
+      </nav>
       <div class="uzytkownik">
         <span>Zalogowano: <strong id="login">…</strong></span>
         <button class="przycisk drugi maly" id="wyloguj" type="button">Wyloguj</button>
@@ -22,6 +26,7 @@
   </header>
 
   <main>
+    <div id="widok-audyt">
     <div class="siatka">
       <div>
         <section class="karta" aria-labelledby="t-nowy">
@@ -62,6 +67,10 @@
               <input type="checkbox" id="ai">
               <div><b>Dodatkowa, niezależna ocena <code>--ai</code></b><span>Osobne wywołanie drugiego modelu jako porównanie. Wydłuża audyt i zwiększa koszt.</span></div>
             </label>
+            <label class="opcja">
+              <input type="checkbox" id="uzyj-bib" checked>
+              <div><b>Użyj biblioteki przypadków</b><span>Agent dostanie fragmenty najbardziej podobnych, zanonimizowanych incydentów z biblioteki jako podpowiedź. Fragmenty trafiają do modelu razem z opisem.</span></div>
+            </label>
             <p class="uwaga">Opis jest przetwarzany przez model Claude (API Anthropic), który jest agentem. Nie wprowadzaj danych, których nie wolno przekazywać do tego API.</p>
           </div>
 
@@ -77,6 +86,7 @@
             <span class="plakietka praca" id="plakietka" role="status" aria-live="polite"><span class="kropka"></span><span id="stan">Uruchamianie…</span></span>
             <span id="czas"></span>
           </div>
+          <div id="podobne" class="uwaga ukryte"></div>
           <div id="wynik" class="wynik ukryte"></div>
           <details id="szczegoly">
             <summary>Szczegóły kroków agenta</summary>
@@ -93,6 +103,58 @@
           <ul id="lista"><li><span class="pusto">Ładowanie…</span></li></ul>
         </section>
       </aside>
+    </div>
+    </div>
+
+    <div id="widok-biblioteka" class="ukryte">
+      <div class="siatka">
+        <div>
+          <section class="karta" aria-labelledby="t-dodaj">
+            <h2 id="t-dodaj">Dodaj przypadek do biblioteki</h2>
+            <p class="opis-karty">Biblioteka jest wspólna i widoczna dla wszystkich administratorów. Agent szuka w niej podobnych incydentów. Wpisów nie można edytować ani usuwać z aplikacji, usuwa je tylko twórca.</p>
+
+            <div class="pole">
+              <label for="b-tytul">Tytuł</label>
+              <input id="b-tytul" type="text" maxlength="120" placeholder="np. Przejęcie konta pocztowego i fałszywe faktury">
+            </div>
+            <div class="pole">
+              <label for="b-opis">Opis incydentu (zanonimizowany)</label>
+              <textarea id="b-opis" maxlength="20000" placeholder="Co się stało, na jakich systemach, co zaobserwowano, jakie działania podjęto…"></textarea>
+              <div class="pod-polem"><span id="b-opis-info">Minimum 100 znaków.</span><span id="b-licznik">0 / 20000</span></div>
+              <div><label class="przycisk drugi maly" for="b-plik">Wczytaj opis z pliku</label><input type="file" id="b-plik" class="ukryte" accept=".txt,.md,.log,.docx,.pdf"></div>
+            </div>
+            <div class="pole">
+              <label for="b-techniki">Techniki ATT&amp;CK zatwierdzone przez Ciebie</label>
+              <textarea id="b-techniki" class="krotkie" placeholder="np. T1566.001, T1204.002, T1078.004"></textarea>
+              <div class="pod-polem"><span id="b-techniki-info">Oddziel przecinkami lub spacjami.</span></div>
+              <div><button class="przycisk drugi maly" id="b-sprawdz" type="button">Sprawdź techniki</button></div>
+            </div>
+            <div class="pole">
+              <label for="b-pdf">Audyt w PDF (opcjonalnie, do 5 MB)</label>
+              <input id="b-pdf" type="file" accept=".pdf">
+            </div>
+
+            <label class="opcja">
+              <input type="checkbox" id="b-anon">
+              <div><b>Potwierdzam, że tekst jest zanonimizowany</b><span>Bez danych osobowych, nazw firm i instytucji. Aplikacja dodatkowo odrzuci wykryty PESEL, NIP, e-mail, adres IP, numer karty, konta i telefonu.</span></div>
+            </label>
+            <div id="b-blad" class="komunikat ukryte" role="alert"></div>
+            <div class="akcje">
+              <button class="przycisk" id="b-dodaj" type="button">Dodaj do biblioteki</button>
+              <span class="pusto" id="b-info"></span>
+            </div>
+          </section>
+        </div>
+
+        <aside>
+          <section class="karta" aria-labelledby="t-przypadki">
+            <h2 id="t-przypadki">Przypadki w bibliotece</h2>
+            <p class="opis-karty">Widoczne dla wszystkich administratorów.</p>
+            <input class="szukaj" id="b-szukaj" type="search" placeholder="Szukaj po tytule lub technice…" aria-label="Szukaj przypadku">
+            <ul id="b-lista" class="przypadki"><li><span class="pusto">Ładowanie…</span></li></ul>
+          </section>
+        </aside>
+      </div>
     </div>
   </main>
   <script src="/statyczne/app.js"></script>
