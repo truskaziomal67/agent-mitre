@@ -176,6 +176,37 @@ def dodaj(admin, tytul, opis, techniki, zanonimizowane, pdf_b64=None):
         return cur.lastrowid
 
 
+def _wlasciciel(c, admin, pid):
+    r = c.execute("SELECT autor_id FROM przypadki WHERE id=?", (pid,)).fetchone()
+    if not r:
+        raise baza.NieIstnieje("Nie ma takiego przypadku.")
+    if r["autor_id"] is None or r["autor_id"] != admin["id"]:
+        raise baza.BrakUprawnien("Zmieniać i usuwać można tylko własne wpisy (zaimportowane i cudze usuwa twórca aplikacji).")
+
+
+def zmien(admin, pid, tytul, opis, techniki, zanonimizowane, pdf_b64=None, usun_pdf=False):
+    """Zmiana własnego wpisu. Przechodzi tę samą walidację co dodawanie (techniki, dane wrażliwe). Załącznik: nowy zastępuje stary, usun_pdf go kasuje."""
+    if not zanonimizowane:
+        raise BladPrzypadku("Potwierdź, że tekst jest zanonimizowany (bez danych osobowych i nazw instytucji).")
+    tytul, opis, lista, pdf = _waliduj(tytul, opis, techniki, pdf_b64)
+    with baza.polacz() as c:
+        _wlasciciel(c, admin, pid)
+        c.execute("UPDATE przypadki SET tytul=?, opis=?, techniki=? WHERE id=?", (tytul, opis, json.dumps([t["id"] for t in lista]), pid))
+        if pdf is not None:
+            c.execute("UPDATE przypadki SET pdf=? WHERE id=?", (pdf, pid))
+        elif usun_pdf:
+            c.execute("UPDATE przypadki SET pdf=NULL WHERE id=?", (pid,))
+        baza.dziennik(c, admin["id"], "przypadek_zmieniony", f"id={pid}", login=admin["login"])
+
+
+def usun_wlasny(admin, pid):
+    with baza.polacz() as c:
+        _wlasciciel(c, admin, pid)
+        t = c.execute("SELECT tytul FROM przypadki WHERE id=?", (pid,)).fetchone()["tytul"]
+        c.execute("DELETE FROM przypadki WHERE id=?", (pid,))
+        baza.dziennik(c, admin["id"], "przypadek_usuniety_przez_autora", f"id={pid}; tytul={t}", login=admin["login"])
+
+
 FORMAT_EKSPORTU = "mitre-biblioteka-1"
 
 
@@ -219,7 +250,7 @@ def importuj(dane, kto="import"):
 
 def _wiersz(r, z_opisem):
     slownik = slownik_technik()
-    d = {"id": r["id"], "tytul": r["tytul"], "autor": r["autor_login"], "data": time.strftime("%Y-%m-%d %H:%M", time.localtime(r["utworzono"])),
+    d = {"id": r["id"], "autor_id": r["autor_id"], "tytul": r["tytul"], "autor": r["autor_login"], "data": time.strftime("%Y-%m-%d %H:%M", time.localtime(r["utworzono"])),
          "techniki": [{"id": t, "nazwa": slownik.get(t, "")} for t in json.loads(r["techniki"])], "pdf": bool(r["ma_pdf"])}
     if z_opisem:
         d["opis"] = r["opis"]
@@ -229,12 +260,12 @@ def _wiersz(r, z_opisem):
 def lista(z_opisem=False):
     with baza.polacz() as c:
         return [_wiersz(r, z_opisem) for r in c.execute(
-            "SELECT id, autor_login, tytul, opis, techniki, utworzono, pdf IS NOT NULL AS ma_pdf FROM przypadki ORDER BY id DESC")]
+            "SELECT id, autor_id, autor_login, tytul, opis, techniki, utworzono, pdf IS NOT NULL AS ma_pdf FROM przypadki ORDER BY id DESC")]
 
 
 def pobierz(pid):
     with baza.polacz() as c:
-        r = c.execute("SELECT id, autor_login, tytul, opis, techniki, utworzono, pdf IS NOT NULL AS ma_pdf FROM przypadki WHERE id=?",
+        r = c.execute("SELECT id, autor_id, autor_login, tytul, opis, techniki, utworzono, pdf IS NOT NULL AS ma_pdf FROM przypadki WHERE id=?",
                       (pid,)).fetchone()
     return _wiersz(r, True) if r else None
 

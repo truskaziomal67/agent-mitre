@@ -18,6 +18,7 @@ TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-ustawienia.db"))
 
 import baza  # noqa: E402
+import dostep  # noqa: E402
 import serwer  # noqa: E402
 import ustawienia  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -31,6 +32,7 @@ def czysta_baza():
     assert Path(tempfile.gettempdir()) in baza.SCIEZKA.parents, f"odmawiam pracy na bazie spoza katalogu tymczasowego: {baza.SCIEZKA}"
     if baza.SCIEZKA.exists():
         baza.SCIEZKA.unlink()
+    dostep.zresetuj_limity()
 
 
 class Podstawa(unittest.TestCase):
@@ -190,8 +192,8 @@ class TestSpojnosc(unittest.TestCase):
         z_schematu = {k: [w for w, _ in o["wartosci"]] for k, o in ustawienia.SCHEMAT.items() if o.get("styl")}
         self.assertEqual(z_js, z_schematu)
 
-    def test_app_js_zna_te_same_klucze_stylowe(self):
-        js = (APP / "statyczne" / "app.js").read_text(encoding="utf-8")
+    def test_ustawienia_js_zna_te_same_klucze_stylowe(self):
+        js = (APP / "statyczne" / "ustawienia.js").read_text(encoding="utf-8")
         stylowe = re.search(r"const STYLOWE = \[(.*?)\];", js).group(1)
         self.assertEqual(re.findall(r'"(\w+)"', stylowe), [k for k, o in ustawienia.SCHEMAT.items() if o.get("styl")])
 

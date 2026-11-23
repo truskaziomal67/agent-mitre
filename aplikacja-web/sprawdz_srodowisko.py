@@ -81,6 +81,12 @@ def sprawdzenia_systemowe():
                           "Linux: `sudo apt install libreoffice-writer`; macOS: `brew install --cask libreoffice`."))
     wyniki.append(pozycja(bool(shutil.which("pdftotext")), "pdftotext (odczyt plików PDF)", shutil.which("pdftotext") or "",
                           "Linux: `sudo apt install poppler-utils`; macOS: `brew install poppler`."))
+    if os.environ.get("MITRE_PIASKOWNICA", "").strip().lower() == "wylaczona":
+        wyniki.append(pozycja(True, "Piaskownica agenta", "WYŁĄCZONA zmienną MITRE_PIASKOWNICA (polecenia agenta chroni tylko lista zakazów)", krytyczne=False))
+    else:
+        ok = sys.platform == "darwin" or bool(shutil.which("bwrap") and shutil.which("socat"))
+        wyniki.append(pozycja(ok, "Piaskownica agenta (izolacja poleceń: bubblewrap + socat)", "dostępna" if ok else "",
+                              "Linux: `sudo apt install bubblewrap socat` (macOS ma izolację wbudowaną). Świadome wyłączenie, niezalecane: MITRE_PIASKOWNICA=wylaczona."))
     return wyniki
 
 

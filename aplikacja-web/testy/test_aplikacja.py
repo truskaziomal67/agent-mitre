@@ -20,6 +20,7 @@ TMP = tempfile.TemporaryDirectory()
 os.environ["MITRE_BAZA"] = str(Path(TMP.name) / "test.db")   # przed importem baza/serwer
 
 import baza  # noqa: E402
+import dostep  # noqa: E402
 import pliki  # noqa: E402
 import serwer  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -38,6 +39,7 @@ def zaloguj(klient, login="admin1", haslo=HASLO):
 
 class Podstawa(unittest.TestCase):
     def setUp(self):
+        dostep.zresetuj_limity()
         if baza.SCIEZKA.exists():
             baza.SCIEZKA.unlink()
         baza.dodaj_admina("admin1", HASLO)

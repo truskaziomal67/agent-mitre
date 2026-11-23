@@ -19,3 +19,6 @@ incydent/raporty/
 incydent/cache/
 # gotowe paczki dla testerów
 dist/
+# źródła Markdown i eksporty Worda gotowych audytów (mogą dotyczyć prawdziwych incydentów)
+audtyt/*.md
+audtyt/*.docx

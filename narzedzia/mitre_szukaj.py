@@ -7,7 +7,7 @@ Użycie (szukanie po opisie objawów: ../mitre.sh -s "opis" albo mitre-incydent-
   mitre_szukaj.py --uzywane-przez T1048.003                # grupy i oprogramowanie używające techniki
                                                            # (technika nadrzędna obejmuje podtechniki)
   mitre_szukaj.py --grupa APT38                            # techniki grupy/oprogramowania (nazwa, alias lub ID)
-  mitre_szukaj.py --zapisz-pdf temat < audyt.md            # audyt (Markdown ze stdin) -> TYLKO PDF w audtyt/
+  mitre_szukaj.py --zapisz-pdf temat < audyt.md            # audyt (Markdown ze stdin) -> PDF w audtyt/ (obok zapisywane jest źródło .md)
                                                            # nazwa RRRR-MM-DD-temat.pdf, bez nadpisywania
 """
 import argparse
@@ -114,6 +114,7 @@ def zapisz_pdf(temat):
     while os.path.exists(dst):
         n += 1
         dst = os.path.join(OUT, f"{base}-{n}.pdf")
+    Path(dst).with_suffix(".md").write_text(md, encoding="utf-8")   # źródło Markdown obok PDF (eksport do Worda i Markdown w aplikacji)
     with tempfile.TemporaryDirectory() as tmp:
         h = os.path.join(tmp, "audyt.html")
         open(h, "w", encoding="utf-8").write(to_html(md))

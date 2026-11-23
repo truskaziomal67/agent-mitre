@@ -17,6 +17,7 @@ TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-biblioteka.db"))
 
 import baza  # noqa: E402
+import dostep  # noqa: E402
 import przypadki  # noqa: E402
 import serwer  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -41,6 +42,7 @@ def czysta_baza():
     assert Path(tempfile.gettempdir()) in baza.SCIEZKA.parents, f"odmawiam pracy na bazie spoza katalogu tymczasowego: {baza.SCIEZKA}"
     if baza.SCIEZKA.exists():
         baza.SCIEZKA.unlink()
+    dostep.zresetuj_limity()
 
 
 class Podstawa(unittest.TestCase):
@@ -282,12 +284,57 @@ class TestAPI(Podstawa):
         self.assertEqual((lista[0]["id"], lista[0]["autor"]), (pid, "admin1"))   # drugi admin widzi wpis i autora
         self.assertEqual(k2.get(f"/api/przypadki/{pid}").json()["opis"], OPIS_PHISHING)
 
-    def test_brak_edycji_i_usuwania_w_aplikacji(self):
-        k = self.klient()
-        pid = k.post("/api/przypadki", json=self.dane()).json()["id"]
-        for metoda in ("delete", "put", "patch"):
-            self.assertIn(getattr(k, metoda)(f"/api/przypadki/{pid}").status_code, (404, 405), metoda)
-        self.assertEqual(len(k.get("/api/przypadki").json()), 1)
+    def test_autor_zmienia_i_usuwa_tylko_wlasne_wpisy(self):
+        k1, k2 = self.klient("admin1"), self.klient("admin2")
+        pid = k1.post("/api/przypadki", json=self.dane()).json()["id"]
+        # inny administrator nie może ani zmienić, ani usunąć cudzego wpisu
+        self.assertEqual(k2.delete(f"/api/przypadki/{pid}").status_code, 403)
+        self.assertEqual(k2.put(f"/api/przypadki/{pid}", json=self.dane(tytul="Podmieniony przez innego")).status_code, 403)
+        self.assertEqual(k1.get(f"/api/przypadki/{pid}").json()["tytul"], "Phishing z fakturą")
+        # autor zmienia (z ponowną walidacją) i widzi flagę „moj”
+        r = k1.put(f"/api/przypadki/{pid}", json=self.dane(tytul="Phishing z fakturą (poprawiony)", techniki=["T1566.001"]))
+        self.assertEqual(r.status_code, 200)
+        p = k2.get(f"/api/przypadki/{pid}").json()
+        self.assertEqual((p["tytul"], [t["id"] for t in p["techniki"]], p["moj"]), ("Phishing z fakturą (poprawiony)", ["T1566.001"], False))
+        self.assertTrue(k1.get(f"/api/przypadki/{pid}").json()["moj"])
+        self.assertNotIn("autor_id", p)
+        # zmiana nie omija blokady danych wrażliwych
+        zly = k1.put(f"/api/przypadki/{pid}", json=self.dane(opis=OPIS_PHISHING + " PESEL 44051401359"))
+        self.assertEqual(zly.status_code, 422)
+        self.assertNotIn("44051401359", zly.text)
+        self.assertEqual(k1.put(f"/api/przypadki/{pid}", json=self.dane(zanonimizowane=False)).status_code, 422)
+        # usunięcie przez autora; ponowne to 404
+        self.assertEqual(k1.delete(f"/api/przypadki/{pid}").status_code, 200)
+        self.assertEqual(k1.delete(f"/api/przypadki/{pid}").status_code, 404)
+        self.assertEqual(k1.get("/api/przypadki").json(), [])
+        zd = {z["zdarzenie"] for z in baza.ostatnie_zdarzenia(20)}
+        self.assertTrue({"przypadek_zmieniony", "przypadek_usuniety_przez_autora"} <= zd)
+
+    def test_zaimportowanych_wpisow_nie_zmienia_nikt_w_aplikacji(self):
+        wynik = przypadki.importuj({"format": przypadki.FORMAT_EKSPORTU, "przypadki": [
+            {"tytul": "Z importu", "opis": OPIS_VPN, "techniki": ["T1110.003"], "autor": "ktos"}]})
+        self.assertEqual(wynik["dodane"], 1)
+        pid = przypadki.lista()[0]["id"]
+        k = self.klient("admin1")
+        self.assertEqual(k.delete(f"/api/przypadki/{pid}").status_code, 403)
+        self.assertEqual(k.put(f"/api/przypadki/{pid}", json=self.dane()).status_code, 403)
+        przypadki.usun(pid)      # twórca z CLI może
+        self.assertEqual(przypadki.lista(), [])
+
+    def test_pdf_przy_zmianie_zastap_i_usun(self):
+        pdf = APP.parent / "szablony" / "audyt-bezpieczenstwa-szablon.pdf"
+        if not pdf.exists():
+            self.skipTest("brak przykładowego PDF")
+        k = self.klient("admin1")
+        r = k.post("/api/przypadki", json=self.dane(pdf_b64=base64.b64encode(pdf.read_bytes()).decode()))
+        if r.status_code == 422:
+            self.skipTest("przykładowy PDF zawiera wzorce danych wrażliwych")
+        pid = r.json()["id"]
+        self.assertEqual(k.get(f"/api/przypadki/{pid}/pdf").status_code, 200)
+        self.assertEqual(k.put(f"/api/przypadki/{pid}", json=self.dane(tytul="Bez zmiany PDF")).status_code, 200)
+        self.assertEqual(k.get(f"/api/przypadki/{pid}/pdf").status_code, 200)        # bez nowego pliku i bez usun_pdf załącznik zostaje
+        self.assertEqual(k.put(f"/api/przypadki/{pid}", json=self.dane(usun_pdf=True)).status_code, 200)
+        self.assertEqual(k.get(f"/api/przypadki/{pid}/pdf").status_code, 404)
 
     def test_odrzuca_dane_wrazliwe_bez_ich_ujawniania(self):
         k = self.klient()

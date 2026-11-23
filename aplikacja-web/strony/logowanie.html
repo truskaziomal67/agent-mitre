@@ -25,6 +25,15 @@
         </div>
         <button class="przycisk" id="zaloguj" type="submit">Zaloguj</button>
       </form>
+      <form id="formularz-kod" class="ukryte" autocomplete="off">
+        <p>To konto ma włączone logowanie dwuskładnikowe. Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej albo jednorazowy kod zapasowy.</p>
+        <div class="pole">
+          <label for="kod">Kod</label>
+          <input id="kod" name="kod" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="12">
+        </div>
+        <button class="przycisk" id="zatwierdz-kod" type="submit">Zatwierdź</button>
+        <button class="przycisk drugi wroc" id="wroc" type="button">Wróć do hasła</button>
+      </form>
       <p class="stopka-logowania">Po wielu nieudanych próbach logowanie jest chwilowo blokowane.</p>
     </main>
   </div>

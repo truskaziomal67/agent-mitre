@@ -10,6 +10,7 @@ import re
 import secrets
 import sqlite3
 import time
+import json
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -29,6 +30,21 @@ class BladAplikacji(Exception):
 
 class Zablokowane(BladAplikacji):
     pass
+
+
+class BrakUprawnien(BladAplikacji):
+    pass
+
+
+class NieIstnieje(BladAplikacji):
+    pass
+
+
+class Wymagane2FA(BladAplikacji):
+    """Hasło poprawne, ale konto ma włączone logowanie dwuskładnikowe: dalej potrzebny kod (token tymczasowy ważny 5 minut)."""
+    def __init__(self, token):
+        super().__init__("Wymagany kod z aplikacji uwierzytelniającej.")
+        self.token = token
 
 
 SCHEMAT = """
@@ -70,6 +86,32 @@ CREATE TABLE IF NOT EXISTS ustawienia (
     wartosc TEXT NOT NULL,
     PRIMARY KEY (admin_id, klucz)
 );
+CREATE TABLE IF NOT EXISTS audyty (
+    id TEXT PRIMARY KEY,
+    admin_id INTEGER REFERENCES administratorzy(id) ON DELETE SET NULL,
+    admin_login TEXT NOT NULL,
+    utworzono REAL NOT NULL,
+    rozpoczeto REAL,
+    zakonczono REAL,
+    stan TEXT NOT NULL,
+    koszt REAL,
+    tury INTEGER,
+    pliki TEXT NOT NULL DEFAULT '[]',
+    opis TEXT,
+    opcje TEXT NOT NULL DEFAULT '{}',
+    biblioteka TEXT NOT NULL DEFAULT '[]',
+    plik_zrodlowy TEXT,
+    wynik TEXT,
+    blad TEXT,
+    zdarzenia TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_audyty_admin ON audyty(admin_id, utworzono);
+CREATE TABLE IF NOT EXISTS logowania_2fa (
+    token_hash TEXT PRIMARY KEY,
+    admin_id INTEGER NOT NULL REFERENCES administratorzy(id) ON DELETE CASCADE,
+    utworzono REAL NOT NULL,
+    proby INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS dziennik (
     id INTEGER PRIMARY KEY,
     czas REAL NOT NULL,
@@ -79,6 +121,18 @@ CREATE TABLE IF NOT EXISTS dziennik (
     szczegoly TEXT
 );
 """
+
+
+KOLUMNY_ADMINA = {"totp_sekret": "TEXT", "totp_wlaczone": "INTEGER NOT NULL DEFAULT 0", "totp_ostatni": "INTEGER NOT NULL DEFAULT 0",
+                  "kody_zapasowe": "TEXT NOT NULL DEFAULT '[]'"}
+
+
+def _migruj(c):
+    """Dodaje kolumny, których nie ma w bazie utworzonej przez starszą wersję aplikacji (dane zostają)."""
+    istniejace = {r["name"] for r in c.execute("PRAGMA table_info(administratorzy)")}
+    for kolumna, typ in KOLUMNY_ADMINA.items():
+        if kolumna not in istniejace:
+            c.execute(f"ALTER TABLE administratorzy ADD COLUMN {kolumna} {typ}")
 
 
 @contextmanager
@@ -93,6 +147,7 @@ def polacz():
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys=ON")
     c.executescript(SCHEMAT)
+    _migruj(c)
     if nowa:
         try:
             os.chmod(SCIEZKA, 0o600)
@@ -245,12 +300,22 @@ def zaloguj(login, haslo, ip):
             c.commit()   # wyjątek poniżej wycofałby zapis próby, a bez niego blokada nigdy by nie zadziałała
             raise BladAplikacji("Nieprawidłowy login lub hasło.")
         c.execute("DELETE FROM proby_logowania WHERE login=?", (login_n,))
-        token = secrets.token_urlsafe(32)
-        c.execute("INSERT INTO sesje(token_hash, admin_id, utworzono, ostatnia_aktywnosc) VALUES (?,?,?,?)",
-                  (_skrot(token), w["id"], teraz, teraz))
-        c.execute("UPDATE administratorzy SET ostatnie_logowanie=? WHERE id=?", (teraz, w["id"]))
-        dziennik(c, w["id"], "logowanie_udane", f"ip={ip}")
-        return token, dict(w)
+        if w["totp_wlaczone"]:
+            tymczasowy = secrets.token_urlsafe(24)
+            c.execute("INSERT INTO logowania_2fa(token_hash, admin_id, utworzono, proby) VALUES (?,?,?,0)", (_skrot(tymczasowy), w["id"], teraz))
+            dziennik(c, w["id"], "logowanie_haslo_ok_czeka_2fa", f"ip={ip}")
+            c.commit()   # wyjątek poniżej wycofałby zapis tokenu tymczasowego
+            raise Wymagane2FA(tymczasowy)
+        return _nowa_sesja(c, w, ip), dict(w)
+
+
+def _nowa_sesja(c, w, ip):
+    token = secrets.token_urlsafe(32)
+    teraz = time.time()
+    c.execute("INSERT INTO sesje(token_hash, admin_id, utworzono, ostatnia_aktywnosc) VALUES (?,?,?,?)", (_skrot(token), w["id"], teraz, teraz))
+    c.execute("UPDATE administratorzy SET ostatnie_logowanie=? WHERE id=?", (teraz, w["id"]))
+    dziennik(c, w["id"], "logowanie_udane", f"ip={ip}")
+    return token
 
 
 def _skrot(token):
@@ -287,3 +352,227 @@ def wyloguj(token):
 def ostatnie_zdarzenia(n=50):
     with polacz() as c:
         return [dict(r) for r in c.execute("SELECT czas, login, zdarzenie, szczegoly FROM dziennik ORDER BY id DESC LIMIT ?", (n,))]
+
+
+# --- logowanie dwuskładnikowe (TOTP) --------------------------------------------------------------------------------------
+import totp  # noqa: E402
+
+
+def _zablokowane(c, klucz, teraz):
+    n = c.execute("SELECT COUNT(*), MIN(czas) FROM proby_logowania WHERE login=? AND udane=0 AND czas>?", (klucz, teraz - OKNO_BLOKADY)).fetchone()
+    if n[0] >= MAKS_NIEUDANYCH:
+        raise Zablokowane(f"Zbyt wiele nieudanych prób. Spróbuj ponownie za {max(1, int((n[1] + OKNO_BLOKADY - teraz) / 60) + 1)} min.")
+
+
+def _zapisz_nieudana(c, klucz, ip, teraz):
+    c.execute("INSERT INTO proby_logowania(login, ip, czas, udane) VALUES (?,?,?,0)", (klucz, ip, teraz))
+
+
+def _sprawdz_kod_2fa(c, w, kod):
+    """TOTP (zapisuje numer kroku, żeby ten sam kod nie zadziałał drugi raz) albo jednorazowy kod zapasowy (zużywany)."""
+    kod = (kod or "").strip()
+    krok = totp.weryfikuj(w["totp_sekret"] or "", kod, w["totp_ostatni"] or 0)
+    if krok is not None:
+        c.execute("UPDATE administratorzy SET totp_ostatni=? WHERE id=?", (krok, w["id"]))
+        return True
+    if totp.wyglada_na_kod_zapasowy(kod):
+        lista = json.loads(w["kody_zapasowe"] or "[]")
+        skrot = totp.skrot_kodu(kod)
+        if skrot in lista:
+            lista.remove(skrot)
+            c.execute("UPDATE administratorzy SET kody_zapasowe=? WHERE id=?", (json.dumps(lista), w["id"]))
+            return True
+    return False
+
+
+def zakoncz_logowanie_2fa(tymczasowy, kod, ip):
+    """Drugi krok logowania. -> (token sesji, administrator). Błędy: BladAplikacji (zły/wygasły kod), Zablokowane."""
+    teraz = time.time()
+    with polacz() as c:
+        p = c.execute("SELECT * FROM logowania_2fa WHERE token_hash=?", (_skrot(tymczasowy or ""),)).fetchone()
+        if not p or teraz - p["utworzono"] > 300 or p["proby"] >= 5:
+            if p:
+                c.execute("DELETE FROM logowania_2fa WHERE token_hash=?", (p["token_hash"],))
+            raise BladAplikacji("Kod wygasł albo wyczerpano próby. Zaloguj się ponownie.")
+        w = c.execute("SELECT * FROM administratorzy WHERE id=?", (p["admin_id"],)).fetchone()
+        klucz = f"{w['login']}#2fa"
+        _zablokowane(c, klucz, teraz)
+        if not (w["aktywny"] and _sprawdz_kod_2fa(c, w, kod)):
+            c.execute("UPDATE logowania_2fa SET proby=proby+1 WHERE token_hash=?", (p["token_hash"],))
+            _zapisz_nieudana(c, klucz, ip, teraz)
+            dziennik(c, w["id"], "logowanie_2fa_nieudane", f"ip={ip}", login=w["login"])
+            c.commit()
+            raise BladAplikacji("Nieprawidłowy kod.")
+        c.execute("DELETE FROM logowania_2fa WHERE admin_id=?", (w["id"],))
+        c.execute("DELETE FROM proby_logowania WHERE login=?", (klucz,))
+        return _nowa_sesja(c, w, ip), dict(w)
+
+
+def totp_status(admin_id):
+    with polacz() as c:
+        w = c.execute("SELECT totp_wlaczone, kody_zapasowe FROM administratorzy WHERE id=?", (admin_id,)).fetchone()
+    return {"wlaczone": bool(w["totp_wlaczone"]), "kodow_zapasowych": len(json.loads(w["kody_zapasowe"] or "[]"))} if w else {"wlaczone": False, "kodow_zapasowych": 0}
+
+
+def totp_start(admin):
+    """Generuje nowy sekret (jeszcze nie włączony). -> (sekret, uri)."""
+    with polacz() as c:
+        w = c.execute("SELECT totp_wlaczone FROM administratorzy WHERE id=?", (admin["id"],)).fetchone()
+        if w["totp_wlaczone"]:
+            raise BladAplikacji("Logowanie dwuskładnikowe jest już włączone.")
+        sekret = totp.nowy_sekret()
+        c.execute("UPDATE administratorzy SET totp_sekret=? WHERE id=?", (sekret, admin["id"]))
+    return sekret, totp.uri(admin["login"], sekret)
+
+
+def totp_wlacz(admin, kod):
+    """Potwierdza kodem z aplikacji i włącza 2FA. -> lista kodów zapasowych (jawnie tylko tutaj, w bazie są skróty)."""
+    with polacz() as c:
+        w = c.execute("SELECT * FROM administratorzy WHERE id=?", (admin["id"],)).fetchone()
+        if w["totp_wlaczone"] or not w["totp_sekret"]:
+            raise BladAplikacji("Najpierw rozpocznij konfigurację (wygeneruj sekret).")
+        teraz = time.time()
+        klucz = f"{w['login']}#2fa"
+        _zablokowane(c, klucz, teraz)
+        krok = totp.weryfikuj(w["totp_sekret"], kod, 0)
+        if krok is None:
+            _zapisz_nieudana(c, klucz, "-", teraz)
+            c.commit()
+            raise BladAplikacji("Nieprawidłowy kod. Sprawdź godzinę w telefonie i spróbuj ponownie.")
+        kody = totp.nowe_kody_zapasowe()
+        c.execute("UPDATE administratorzy SET totp_wlaczone=1, totp_ostatni=?, kody_zapasowe=? WHERE id=?",
+                  (krok, json.dumps([totp.skrot_kodu(k) for k in kody]), w["id"]))
+        dziennik(c, w["id"], "2fa_wlaczone", None, login=w["login"])
+        return kody
+
+
+def totp_wylacz(admin, haslo, kod):
+    """Wyłączenie 2FA wymaga hasła ORAZ kodu (z aplikacji albo zapasowego)."""
+    with polacz() as c:
+        w = c.execute("SELECT * FROM administratorzy WHERE id=?", (admin["id"],)).fetchone()
+        if not w["totp_wlaczone"]:
+            raise BladAplikacji("Logowanie dwuskładnikowe nie jest włączone.")
+        teraz = time.time()
+        klucz = f"{w['login']}#2fa"
+        _zablokowane(c, klucz, teraz)
+        if not (sprawdz_haslo(haslo or "", w["haslo_hash"]) and _sprawdz_kod_2fa(c, w, kod)):
+            _zapisz_nieudana(c, klucz, "-", teraz)
+            c.commit()
+            raise BladAplikacji("Nieprawidłowe hasło lub kod.")
+        c.execute("UPDATE administratorzy SET totp_wlaczone=0, totp_sekret=NULL, totp_ostatni=0, kody_zapasowe='[]' WHERE id=?", (w["id"],))
+        dziennik(c, w["id"], "2fa_wylaczone", None, login=w["login"])
+
+
+def totp_wylacz_cli(login):
+    login = _login(login)
+    with polacz() as c:
+        w = c.execute("SELECT id FROM administratorzy WHERE login=?", (login,)).fetchone()
+        if not w:
+            raise BladAplikacji(f"Nie ma administratora „{login}”.")
+        c.execute("UPDATE administratorzy SET totp_wlaczone=0, totp_sekret=NULL, totp_ostatni=0, kody_zapasowe='[]' WHERE id=?", (w["id"],))
+        c.execute("DELETE FROM logowania_2fa WHERE admin_id=?", (w["id"],))
+        dziennik(c, w["id"], "2fa_wylaczone_przez_tworce", None, login=login)
+
+
+# --- konto: hasło, sesje, aktywność --------------------------------------------------------------------------------------
+def zmien_haslo(admin, stare, nowe, token_biezacy):
+    """Zmiana własnego hasła. Sprawdza stare (z blokadą po błędach), zamyka WSZYSTKIE INNE sesje, bieżąca zostaje."""
+    sprawdz_polityke(nowe)
+    teraz = time.time()
+    with polacz() as c:
+        w = c.execute("SELECT * FROM administratorzy WHERE id=?", (admin["id"],)).fetchone()
+        klucz = f"{w['login']}#haslo"
+        _zablokowane(c, klucz, teraz)
+        if not sprawdz_haslo(stare or "", w["haslo_hash"]):
+            _zapisz_nieudana(c, klucz, "-", teraz)
+            c.commit()
+            raise BladAplikacji("Obecne hasło jest nieprawidłowe.")
+        if nowe == stare:
+            raise BladAplikacji("Nowe hasło musi różnić się od obecnego.")
+        c.execute("UPDATE administratorzy SET haslo_hash=? WHERE id=?", (haszuj(nowe), w["id"]))
+        c.execute("DELETE FROM sesje WHERE admin_id=? AND token_hash!=?", (w["id"], _skrot(token_biezacy or "")))
+        c.execute("DELETE FROM proby_logowania WHERE login=?", (klucz,))
+        dziennik(c, w["id"], "haslo_zmienione_przez_uzytkownika", None, login=w["login"])
+
+
+def lista_sesji(admin_id, token_biezacy):
+    biezacy = _skrot(token_biezacy or "")
+    with polacz() as c:
+        return [{"id": r["token_hash"][:16], "utworzono": r["utworzono"], "aktywnosc": r["ostatnia_aktywnosc"], "biezaca": r["token_hash"] == biezacy}
+                for r in c.execute("SELECT token_hash, utworzono, ostatnia_aktywnosc FROM sesje WHERE admin_id=? ORDER BY ostatnia_aktywnosc DESC", (admin_id,))]
+
+
+def usun_sesje(admin, sid):
+    if not re.fullmatch(r"[0-9a-f]{16}", sid or ""):
+        raise NieIstnieje("Nie ma takiej sesji.")
+    with polacz() as c:
+        n = c.execute("DELETE FROM sesje WHERE admin_id=? AND substr(token_hash,1,16)=?", (admin["id"], sid)).rowcount
+        if not n:
+            raise NieIstnieje("Nie ma takiej sesji.")
+        dziennik(c, admin["id"], "sesja_zamknieta", sid, login=admin["login"])
+
+
+def usun_inne_sesje(admin, token_biezacy):
+    with polacz() as c:
+        n = c.execute("DELETE FROM sesje WHERE admin_id=? AND token_hash!=?", (admin["id"], _skrot(token_biezacy or ""))).rowcount
+        dziennik(c, admin["id"], "wylogowano_inne_sesje", f"liczba={n}", login=admin["login"])
+        return n
+
+
+def aktywnosc_uzytkownika(admin_id, n=100):
+    with polacz() as c:
+        return [{"czas": r["czas"], "zdarzenie": r["zdarzenie"], "szczegoly": r["szczegoly"] or ""}
+                for r in c.execute("SELECT czas, zdarzenie, szczegoly FROM dziennik WHERE admin_id=? ORDER BY id DESC LIMIT ?", (admin_id, n))]
+
+
+# --- kopie zapasowe bazy ------------------------------------------------------------------------------------------------
+def kopia(zachowaj=10):
+    """Spójna kopia bazy (sqlite backup API, działa też przy pracującym serwerze) w dane/kopie/. -> ścieżka. Zostaje `zachowaj` najnowszych."""
+    katalog = SCIEZKA.parent / "kopie"
+    katalog.mkdir(parents=True, exist_ok=True)
+    os.chmod(katalog, 0o700)
+    znacznik = time.strftime('%Y%m%d-%H%M%S')
+    cel, n = katalog / f"aplikacja-{znacznik}.db", 1
+    while cel.exists():            # dwie kopie w tej samej sekundzie nie mogą się nadpisać (np. kopia bezpieczeństwa przy przywracaniu)
+        n += 1
+        cel = katalog / f"aplikacja-{znacznik}-{n}.db"
+    with polacz():   # upewnia się, że baza i schemat istnieją
+        pass
+    zr = sqlite3.connect(SCIEZKA)
+    try:
+        dst = sqlite3.connect(cel)
+        try:
+            zr.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        zr.close()
+    os.chmod(cel, 0o600)
+    for stara in sorted(katalog.glob("aplikacja-*.db"), key=lambda p: (p.stat().st_mtime, p.name))[:-zachowaj]:
+        stara.unlink()
+    return cel
+
+
+def przywroc(plik, port=None):
+    """Przywraca bazę z kopii (po sprawdzeniu, że to baza SQLite z tabelą administratorów). Najpierw zapisuje kopię bezpieczeństwa bieżącej."""
+    import shutil
+    import socket
+    from pathlib import Path
+    plik = Path(plik)
+    if port:
+        with socket.socket() as s:
+            s.settimeout(0.5)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                raise BladAplikacji(f"Serwer działa na porcie {port}. Zatrzymaj go przed przywracaniem bazy.")
+    try:
+        t = sqlite3.connect(f"file:{plik}?mode=ro", uri=True)
+        try:
+            t.execute("SELECT COUNT(*) FROM administratorzy").fetchone()
+        finally:
+            t.close()
+    except sqlite3.Error:
+        raise BladAplikacji("To nie jest poprawna kopia bazy aplikacji.")
+    bezpieczenstwa = kopia(zachowaj=20) if SCIEZKA.exists() else None
+    shutil.copy2(plik, SCIEZKA)
+    os.chmod(SCIEZKA, 0o600)
+    return bezpieczenstwa

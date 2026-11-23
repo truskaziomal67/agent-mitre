@@ -18,6 +18,7 @@ sys.path.insert(0, str(APP))
 TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-przenosnosc.db"))
 
+import konfig  # noqa: E402
 import serwer  # noqa: E402
 import sprawdz_srodowisko as sr  # noqa: E402
 
@@ -58,7 +59,7 @@ class TestInstrukcjaAgenta(unittest.TestCase):
             kat = Path(t) / "mój katalog ąę" / "agent mitre"
             (kat / "agenty").mkdir(parents=True)
             shutil.copy(KAT / "agenty" / "agent-mitre.md", kat / "agenty" / "agent-mitre.md")
-            with mock.patch.object(serwer, "KAT", kat):
+            with mock.patch.object(konfig, "KAT", kat):
                 tekst = serwer.instrukcja_agenta()
             self.assertNotIn("{{KAT}}", tekst)
             self.assertIn(f'cd "{kat}"', tekst)                       # katalog w cudzysłowie: spacje nie psują poleceń
@@ -73,7 +74,7 @@ class TestInstrukcjaAgenta(unittest.TestCase):
 
 class TestBramkaWielePlatform(unittest.TestCase):
     def test_wyniki_narzedzi_wedlug_katalogu_instalacji(self):
-        with mock.patch.object(serwer, "KAT", Path("/tmp/inny kat/agent mitre")):
+        with mock.patch.object(konfig, "KAT", Path("/tmp/inny kat/agent mitre")):
             slug = re.sub(r"[^A-Za-z0-9]", "-", "/tmp/inny kat/agent mitre")
             baza = Path.home() / ".claude" / "projects"
             self.assertTrue(serwer.wyniki_narzedzi(str(baza / slug / "sesja" / "tool-results" / "x.txt")))

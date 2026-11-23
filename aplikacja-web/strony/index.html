@@ -87,6 +87,7 @@
           <div class="stan-wiersz">
             <span class="plakietka praca" id="plakietka" role="status" aria-live="polite"><span class="kropka"></span><span id="stan">Uruchamianie…</span></span>
             <span id="czas"></span>
+            <button class="przycisk drugi maly ukryte" id="anuluj" type="button">Anuluj audyt</button>
           </div>
           <div id="podobne" class="uwaga ukryte"></div>
           <div id="wynik" class="wynik ukryte"></div>
@@ -99,9 +100,9 @@
 
       <aside>
         <section class="karta" aria-labelledby="t-lista">
-          <h2 id="t-lista">Gotowe audyty</h2>
-          <p class="opis-karty">Pliki PDF zapisane w katalogu audytów.</p>
-          <input class="szukaj" id="szukaj" type="search" placeholder="Szukaj po nazwie…" aria-label="Szukaj audytu po nazwie">
+          <h2 id="t-lista">Moje audyty</h2>
+          <p class="opis-karty">Historia Twoich audytów: stan, koszt i pliki (PDF, Word, Markdown). Widzisz tylko własne.</p>
+          <input class="szukaj" id="szukaj" type="search" placeholder="Szukaj w historii…" aria-label="Szukaj w historii audytów">
           <ul id="lista"><li><span class="pusto">Ładowanie…</span></li></ul>
         </section>
       </aside>
@@ -113,7 +114,8 @@
         <div>
           <section class="karta" aria-labelledby="t-dodaj">
             <h2 id="t-dodaj">Dodaj przypadek do biblioteki</h2>
-            <p class="opis-karty">Biblioteka jest wspólna i widoczna dla wszystkich administratorów. Agent szuka w niej podobnych incydentów. Wpisów nie można edytować ani usuwać z aplikacji, usuwa je tylko twórca.</p>
+            <p class="opis-karty">Biblioteka jest wspólna i widoczna dla wszystkich administratorów. Agent szuka w niej podobnych incydentów. Własne wpisy możesz zmieniać i usuwać; cudze oraz zaimportowane usuwa tylko twórca aplikacji.</p>
+            <div id="b-szkic-info" class="uwaga ukryte"></div>
 
             <div class="pole">
               <label for="b-tytul">Tytuł</label>
@@ -134,6 +136,7 @@
             <div class="pole">
               <label for="b-pdf">Audyt w PDF (opcjonalnie, do 5 MB)</label>
               <input id="b-pdf" type="file" accept=".pdf">
+              <label class="opcja ukryte" id="b-usun-pdf-wiersz"><input type="checkbox" id="b-usun-pdf"><div><b>Usuń istniejący załącznik</b><span>Bez wybrania nowego pliku obecny załącznik zostaje.</span></div></label>
             </div>
 
             <label class="opcja">
@@ -143,6 +146,7 @@
             <div id="b-blad" class="komunikat ukryte" role="alert"></div>
             <div class="akcje">
               <button class="przycisk" id="b-dodaj" type="button">Dodaj do biblioteki</button>
+              <button class="przycisk drugi ukryte" id="b-anuluj" type="button">Anuluj edycję</button>
               <span class="pusto" id="b-info"></span>
             </div>
           </section>
@@ -171,6 +175,21 @@
               <span class="pusto" id="ust-status" role="status" aria-live="polite"></span>
             </div>
           </section>
+
+          <section class="karta" id="konto" aria-labelledby="t-konto">
+            <h2 id="t-konto">Konto i bezpieczeństwo</h2>
+            <p class="opis-karty">Hasło, drugi składnik logowania, aktywne sesje i Twoja aktywność.</p>
+            <h3 class="podtytul-karty">Zmiana hasła</h3>
+            <div id="k-haslo"></div>
+            <h3 class="podtytul-karty">Logowanie dwuskładnikowe</h3>
+            <div id="k-2fa"></div>
+            <h3 class="podtytul-karty">Aktywne sesje</h3>
+            <div id="k-sesje"></div>
+            <details class="bez-ramki">
+              <summary>Moja aktywność (ostatnie zdarzenia)</summary>
+              <div id="k-aktywnosc"></div>
+            </details>
+          </section>
         </div>
         <aside>
           <section class="karta podglad" aria-labelledby="t-podglad">
@@ -186,6 +205,21 @@
       </div>
     </div>
   </main>
+
+  <dialog id="podglad-okno" class="okno okno-duze" aria-labelledby="podglad-tytul">
+    <div class="okno-pasek"><strong id="podglad-tytul"></strong><button class="przycisk drugi maly" id="podglad-zamknij" type="button">Zamknij</button></div>
+    <iframe id="podglad-ramka" title="Podgląd audytu w PDF"></iframe>
+  </dialog>
+  <dialog id="szczegoly-okno" class="okno" aria-labelledby="szczegoly-tytul">
+    <div class="okno-pasek"><strong id="szczegoly-tytul"></strong><button class="przycisk drugi maly" id="szczegoly-zamknij" type="button">Zamknij</button></div>
+    <div id="szczegoly-tresc" class="okno-tresc"></div>
+  </dialog>
+
+  <footer class="stopka"><span id="wersja"></span></footer>
+  <script src="/statyczne/wspolne.js"></script>
+  <script src="/statyczne/audyt.js"></script>
+  <script src="/statyczne/biblioteka.js"></script>
+  <script src="/statyczne/ustawienia.js"></script>
   <script src="/statyczne/app.js"></script>
 </body>
 </html>

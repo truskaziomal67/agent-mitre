@@ -10,6 +10,11 @@
   ./admin.sh przypadki             # lista przypadków we wspólnej bibliotece
   ./admin.sh przypadek-usun <nr>   # usunięcie przypadku (tylko twórca; administratorzy w aplikacji nie mogą usuwać)
   ./admin.sh eksportuj             # przypadki do ../testy/zbior-oceny/biblioteka-*.json (zbiór oceny, poza gitem)
+  ./admin.sh audyty                # historia audytów wszystkich kont (stan, koszt, plik)
+  ./admin.sh przypisz-audyty <login>   # przypisuje kontu pliki PDF z audtyt/ bez właściciela (np. sprzed historii); bez tego nikt ich nie widzi w aplikacji
+  ./admin.sh kopia                 # kopia zapasowa bazy (konta, biblioteka, historia) do aplikacja-web/dane/kopie/
+  ./admin.sh przywroc <plik.db>    # przywrócenie bazy z kopii (serwer musi być zatrzymany; stan bieżący zapisuje się jako kopia bezpieczeństwa)
+  ./admin.sh wylacz-2fa <login>    # wyłącza logowanie dwuskładnikowe konta (np. po utracie telefonu i kodów zapasowych)
   ./admin.sh eksport-biblioteki <plik.json>   # cała biblioteka do pliku (wymiana z innymi instalacjami)
   ./admin.sh import-biblioteki <plik.json>    # wczytanie biblioteki z pliku (z pełną walidacją i blokadą danych wrażliwych)
 """
@@ -21,6 +26,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I nie dodaje katalogu skryptu
 import baza  # noqa: E402
 import przypadki  # noqa: E402
+import historia  # noqa: E402
+import konfig  # noqa: E402
 
 
 def czas(t):
@@ -91,6 +98,26 @@ def main(argv):
                     {"opis": p["opis"], "oczekiwane": [t["id"] for t in p["techniki"]], "uwaga": f"biblioteka #{p['id']} (zanonimizowany, zatwierdzony przez {p['autor']})"},
                     ensure_ascii=False, indent=1), encoding="utf-8")
                 print(f"zapisano biblioteka-{p['id']}.json")
+        elif kmd == "audyty":
+            wiersze = historia.wszystkie_dla_cli()
+            for a in wiersze:
+                koszt = f"${a['koszt']:.2f}" if a["koszt"] is not None else "-"
+                print(f"{a['id']:<14} {a['utworzono']}  {a['autor']:<14} {a['stan']:<12} {koszt:>7}  {', '.join(p['nazwa'] for p in a['pliki']) or '-'}")
+            print("" if wiersze else "(brak audytów w historii)")
+        elif kmd == "przypisz-audyty" and arg:
+            n = historia.przypisz_nieprzypisane(arg)
+            print(f"Przypisano kontu „{arg.lower()}” {n} plików PDF z audtyt/.")
+        elif kmd == "kopia":
+            print(f"Zapisano kopię: {baza.kopia()}")
+        elif kmd == "przywroc" and arg:
+            if input(f"Przywrócić bazę z „{arg}”? Bieżący stan zostanie zapisany jako kopia bezpieczeństwa. Wpisz TAK: ") != "TAK":
+                print("Anulowano.")
+                return 0
+            kopia_bezp = baza.przywroc(arg, port=konfig.PORT)
+            print(f"Przywrócono. Poprzedni stan zachowano w: {kopia_bezp}")
+        elif kmd == "wylacz-2fa" and arg:
+            baza.totp_wylacz_cli(arg)
+            print("Logowanie dwuskładnikowe wyłączone dla tego konta.")
         elif kmd == "eksport-biblioteki" and arg:
             import json
             dane = przypadki.eksportuj()
