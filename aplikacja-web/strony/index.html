@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agent mitre</title>
+  <link rel="stylesheet" href="/statyczne/styl.css">
+</head>
+<body>
+  <header class="pasek">
+    <div class="pasek-wnetrze">
+      <div class="marka">
+        <h1>Agent mitre</h1>
+        <span>Opis incydentu → audyt ISO/IEC 27001:2022 (PDF)</span>
+      </div>
+      <div class="uzytkownik">
+        <span>Zalogowano: <strong id="login">…</strong></span>
+        <button class="przycisk drugi maly" id="wyloguj" type="button">Wyloguj</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="siatka">
+      <div>
+        <section class="karta" aria-labelledby="t-nowy">
+          <h2 id="t-nowy">Nowy audyt</h2>
+          <p class="opis-karty">Wklej opis albo wczytaj własny plik z opracowanym incydentem. Agent zmapuje go na MITRE ATT&amp;CK, CAPEC, CWE i D3FEND.</p>
+
+          <div class="krok">
+            <h3 class="krok-tytul"><span class="numer">1</span> Opis incydentu</h3>
+            <div class="zakladki" role="tablist" aria-label="Sposób podania opisu">
+              <button type="button" role="tab" id="z-tekst" aria-controls="p-tekst" aria-selected="true">Wklej tekst</button>
+              <button type="button" role="tab" id="z-plik" aria-controls="p-plik" aria-selected="false">Wczytaj plik</button>
+            </div>
+
+            <div id="p-tekst" role="tabpanel" aria-labelledby="z-tekst">
+              <label class="tylko-czytnik" for="opis">Opis incydentu</label>
+              <textarea id="opis" maxlength="20000" placeholder="Opisz, co się stało: kiedy, na jakich systemach, co zaobserwowano, jakie działania podjęto…"></textarea>
+              <div class="pod-polem"><span id="wskazowka">Minimum 20 znaków. Przed wysłaniem możesz poprawić tekst.</span><span id="licznik">0 / 20000</span></div>
+            </div>
+
+            <div id="p-plik" role="tabpanel" aria-labelledby="z-plik" class="ukryte">
+              <label class="strefa" id="strefa" for="plik">
+                <strong>Przeciągnij plik tutaj albo kliknij, aby wybrać</strong>
+                <span>Formaty: .txt, .md, .log, .docx, .pdf (do 2 MB)</span>
+                <small>Tekst z pliku trafi do pola opisu, gdzie możesz go jeszcze sprawdzić i poprawić. Plik nie jest zapisywany.</small>
+              </label>
+              <input type="file" id="plik" class="ukryte" accept=".txt,.md,.log,.docx,.pdf">
+              <div id="plik-info" class="plik-info ukryte" role="status"></div>
+            </div>
+          </div>
+
+          <div class="krok">
+            <h3 class="krok-tytul"><span class="numer">2</span> Opcje</h3>
+            <label class="opcja">
+              <input type="checkbox" id="niepotw">
+              <div><b>Niepotwierdzone doniesienie o prawdziwym zdarzeniu</b><span>Agent zamaskuje nazwy instytucji, osób i nicki, a ustalenia oznaczy jako warunkowe.</span></div>
+            </label>
+            <label class="opcja">
+              <input type="checkbox" id="ai">
+              <div><b>Dodatkowa, niezależna ocena <code>--ai</code></b><span>Osobne wywołanie drugiego modelu jako porównanie. Wydłuża audyt i zwiększa koszt.</span></div>
+            </label>
+            <p class="uwaga">Opis jest przetwarzany przez model Claude (API Anthropic), który jest agentem. Nie wprowadzaj danych, których nie wolno przekazywać do tego API.</p>
+          </div>
+
+          <div class="akcje">
+            <button class="przycisk" id="start" type="button">Przygotuj audyt</button>
+            <span class="pusto" id="start-info">Zwykle 2–4 minuty.</span>
+          </div>
+        </section>
+
+        <section class="karta ukryte" id="postep" aria-labelledby="t-przebieg">
+          <h2 id="t-przebieg">Przebieg</h2>
+          <div class="stan-wiersz">
+            <span class="plakietka praca" id="plakietka" role="status" aria-live="polite"><span class="kropka"></span><span id="stan">Uruchamianie…</span></span>
+            <span id="czas"></span>
+          </div>
+          <div id="wynik" class="wynik ukryte"></div>
+          <details id="szczegoly">
+            <summary>Szczegóły kroków agenta</summary>
+            <div id="dziennik"></div>
+          </details>
+        </section>
+      </div>
+
+      <aside>
+        <section class="karta" aria-labelledby="t-lista">
+          <h2 id="t-lista">Gotowe audyty</h2>
+          <p class="opis-karty">Pliki PDF zapisane w katalogu audytów.</p>
+          <input class="szukaj" id="szukaj" type="search" placeholder="Szukaj po nazwie…" aria-label="Szukaj audytu po nazwie">
+          <ul id="lista"><li><span class="pusto">Ładowanie…</span></li></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script src="/statyczne/app.js"></script>
+</body>
+</html>

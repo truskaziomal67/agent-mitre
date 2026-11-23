@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Lokalna aplikacja webowa dla agenta mitre (audyt ISO 27001 z opisu incydentu).
+"""Lokalna aplikacja webowa dla agenta mitre (audyt ISO 27001 z opisu incydentu), z logowaniem administratorów.
 
 Uruchomienie (z katalogu aplikacja-web):  ./uruchom.sh
-Dostęp: tylko 127.0.0.1 + token (wypisany przy starcie), sprawdzany jest też nagłówek Host i Origin.
+Konta administratorów zakłada wyłącznie twórca z powłoki:  ./admin.sh dodaj <login>
+Dostęp: tylko 127.0.0.1, logowanie (sesje w SQLite), kontrola nagłówków Host i Origin.
 Agent to Claude (Agent SDK) z instrukcją z ../agenty/agent-mitre.md; opis incydentu trafia więc do API Anthropic.
 """
 import asyncio
@@ -12,26 +13,46 @@ import re
 import secrets
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
 import uvicorn
 from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, ToolUseBlock, query)
 from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-KAT = Path(__file__).resolve().parent.parent          # koło cyber
+import baza
+import pliki
+
+APP = Path(__file__).resolve().parent
+KAT = APP.parent                                       # koło cyber
 AUDYTY = KAT / "audtyt"
 PROJEKT = Path.home() / "claude/programowanie/mitre-incydent-raport"
 PORT = int(os.environ.get("MITRE_PORT", "8765"))
 MODEL = os.environ.get("MITRE_MODEL", "sonnet")
-MAKS_ZNAKOW = 20000
-TOKEN = os.environ.get("MITRE_TOKEN") or secrets.token_urlsafe(24)
+MAKS_ZNAKOW = pliki.MAKS_ZNAKOW
+CIASTKO = "mitre_sesja"
 HOSTY = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
 app = FastAPI(title="Agent mitre", docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/statyczne", StaticFiles(directory=APP / "statyczne"), name="statyczne")   # tylko CSS/JS, bez danych
 ZADANIA: dict[str, dict] = {}
-BLOKADA = asyncio.Lock()  # jeden audyt naraz: koszt, jedno wspólne audtyt/ i bazy
+BLOKADA = asyncio.Lock()  # jeden audyt naraz: koszt, wspólne audtyt/ i bazy
+
+
+@app.middleware("http")
+async def naglowki(request: Request, call_next):
+    odp = await call_next(request)
+    odp.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                                              "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    odp.headers["X-Content-Type-Options"] = "nosniff"
+    odp.headers["Referrer-Policy"] = "no-referrer"
+    odp.headers["X-Frame-Options"] = "DENY"
+    if not request.url.path.startswith("/statyczne"):
+        odp.headers["Cache-Control"] = "no-store"
+    return odp
 
 
 def instrukcja_agenta():
@@ -40,46 +61,109 @@ def instrukcja_agenta():
 
 
 # --- dostęp ---------------------------------------------------------------------------------------------------------
-async def pilnuj(request: Request):
+def sprawdz_zrodlo(request: Request):
     if request.headers.get("host", "") not in HOSTY:
         raise HTTPException(403, "Niedozwolony host")
     origin = request.headers.get("origin")
     if origin and origin.removeprefix("http://") not in HOSTY:
         raise HTTPException(403, "Niedozwolone źródło")
-    token = request.query_params.get("token") or request.cookies.get("mitre_token")
-    if not token or not secrets.compare_digest(token, TOKEN):
-        raise HTTPException(401, "Brak lub zły token (użyj adresu wypisanego przy starcie)")
+
+
+def admin_lub_none(request: Request):
+    sprawdz_zrodlo(request)
+    return baza.admin_z_sesji(request.cookies.get(CIASTKO))
+
+
+def wymagaj_admina(request: Request):
+    admin = admin_lub_none(request)
+    if not admin:
+        raise HTTPException(401, "Wymagane logowanie")
+    return admin
+
+
+class Logowanie(BaseModel):
+    login: str = Field(max_length=64)
+    haslo: str = Field(max_length=256)
+
+
+@app.post("/api/logowanie")
+async def logowanie(dane: Logowanie, request: Request):
+    sprawdz_zrodlo(request)
+    ip = request.client.host if request.client else "?"
+    try:
+        token, admin = await asyncio.to_thread(baza.zaloguj, dane.login, dane.haslo, ip)   # scrypt blokuje CPU
+    except baza.Zablokowane as e:
+        raise HTTPException(429, str(e))
+    except baza.BladAplikacji as e:
+        raise HTTPException(401, str(e))
+    odp = JSONResponse({"ok": True, "login": admin["login"]})
+    odp.set_cookie(CIASTKO, token, httponly=True, samesite="strict", max_age=baza.MAKS_SESJA, path="/")
+    return odp
+
+
+@app.post("/api/wylogowanie")
+async def wylogowanie(request: Request):
+    sprawdz_zrodlo(request)
+    baza.wyloguj(request.cookies.get(CIASTKO))
+    odp = JSONResponse({"ok": True})
+    odp.delete_cookie(CIASTKO, path="/")
+    return odp
+
+
+@app.get("/api/ja")
+async def ja(admin=Depends(wymagaj_admina)):
+    return {"login": admin["login"]}
 
 
 # --- ograniczenia narzędzi agenta ----------------------------------------------------------------------------------
 ZAKAZ_BASH = re.compile(
     r"\b(curl|wget|ssh|scp|sftp|nc|ncat|socat|telnet|sudo|su|chmod|chown|mkfs|dd|crontab|systemctl|apt|apt-get|pip|pip3|npm|"
-    r"git\s+push|kill|pkill|shutdown|reboot)\b|\.ssh|\.gnupg|\.aws|id_rsa|\.claude/|/proc/|/dev/tcp")
+    r"git\s+push|kill|pkill|shutdown|reboot|sqlite3)\b|\.ssh|\.gnupg|\.aws|id_rsa|\.claude/|/proc/|/dev/tcp|aplikacja\.db|aplikacja-web")
 DOZWOLONE_SCIEZKI = [KAT.resolve(), PROJEKT.resolve(), Path("/tmp").resolve()]
+ZAKAZANE_SCIEZKI = [(APP / "dane").resolve(), (APP / ".venv").resolve()]
+
+
+def _rozwiaz(p):
+    try:
+        return Path(os.path.expanduser(p)).resolve()
+    except Exception:
+        return None
 
 
 def sciezka_ok(p):
-    try:
-        r = Path(os.path.expanduser(p)).resolve()
-    except Exception:
-        return False
+    r = _rozwiaz(p)
+    if r is None or any(z == r or z in r.parents for z in ZAKAZANE_SCIEZKI):
+        return False   # baza z hasłami i środowisko wirtualne są niedostępne dla agenta
     return any(r == d or d in r.parents for d in DOZWOLONE_SCIEZKI)
 
 
 def wyniki_narzedzi(p):
     """Tylko odczyt: duże wyniki narzędzi CLI trafiają do ~/.claude/projects/<koło cyber>/<sesja>/tool-results/."""
-    try:
-        r = Path(os.path.expanduser(p)).resolve()
-    except Exception:
-        return False
-    baza = (Path.home() / ".claude" / "projects").resolve()
-    return baza in r.parents and "tool-results" in r.parts and "ko-o-cyber" in str(r)
+    r = _rozwiaz(p)
+    baza_p = (Path.home() / ".claude" / "projects").resolve()
+    return r is not None and baza_p in r.parents and "tool-results" in r.parts and "ko-o-cyber" in str(r)
+
+
+# Heredoc z CYTOWANYM ogranicznikiem (<<'EOF') nie rozwija zmiennych ani $(...), więc to czyste dane. Jeśli zapisuje je `cat`
+# (opis incydentu, treść audytu), nie sprawdzamy ich listą zakazów: opisy ataków naturalnie zawierają curl, ssh, sudo, crontab.
+# Heredoc dla interpretera (python3 - <<'EOF', bash) lub z potokiem do niego to KOD i zostaje sprawdzany w całości.
+HEREDOC = re.compile(r"^(?P<linia>[^\n]*<<-?\s*(?P<c>['\"])(?P<znacznik>[A-Za-z_][A-Za-z0-9_]*)(?P=c)[^\n]*)\n(?P<tresc>.*?)\n[ \t]*(?P=znacznik)[ \t]*$",
+                     re.S | re.M)
+
+
+def bez_danych_heredoc(cmd):
+    def zamien(m):
+        linia = m["linia"]
+        if re.search(r"\bcat\b", linia) and not re.search(r"\|\s*(ba|z|da)?sh\b|\|\s*python|\|\s*perl|\|\s*source|\bsource\b|\beval\b", linia):
+            return linia + "\n" + m["znacznik"]
+        return m[0]
+    return HEREDOC.sub(zamien, cmd)
 
 
 async def bramka(nazwa, dane, kontekst):
     """Wywoływana dla narzędzi spoza allowed_tools. To ograniczenie, nie piaskownica (patrz README)."""
     if nazwa == "Bash":
-        cmd = dane.get("command", "")
+        cmd = bez_danych_heredoc(dane.get("command", ""))
         if ZAKAZ_BASH.search(cmd):
             return PermissionResultDeny(message="Polecenie zablokowane przez aplikację (sieć, system, dane uwierzytelniające).")
         if re.search(r"\brm\b", cmd) and "/tmp" not in cmd:
@@ -96,14 +180,14 @@ async def bramka(nazwa, dane, kontekst):
 # --- zadania ---------------------------------------------------------------------------------------------------------
 class Zlecenie(BaseModel):
     opis: str = Field(min_length=20, max_length=MAKS_ZNAKOW)
-    zgoda_ai: bool = False        # świadoma zgoda użytkownika na dodatkowe wywołanie --ai (drugi model)
+    zgoda_ai: bool = False         # świadoma zgoda użytkownika na dodatkowe wywołanie --ai (drugi model)
     niepotwierdzone: bool = False  # doniesienie prasowe/forum o prawdziwym zdarzeniu: maskowanie nazw, ustalenia warunkowe
+    plik: str | None = Field(default=None, max_length=200)   # tylko nazwa do dziennika
 
 
 def prompt_zadania(z):
-    uwagi = []
-    uwagi.append("Użytkownik wprost zezwala na użycie --ai (opis idzie do API Anthropic)." if z.zgoda_ai
-                 else "Brak zgody na --ai: nie używaj --ai.")
+    uwagi = ["Użytkownik wprost zezwala na użycie --ai (opis idzie do API Anthropic)." if z.zgoda_ai
+             else "Brak zgody na --ai: nie używaj --ai."]
     if z.niepotwierdzone:
         uwagi.append("To niepotwierdzone doniesienie o prawdziwym zdarzeniu: zastosuj zasadę maskowania nazw i ustaleń warunkowych.")
     return ("Przygotuj pełny audyt ISO/IEC 27001:2022 (PDF w audtyt/) dla incydentu opisanego między znacznikami. "
@@ -116,7 +200,7 @@ def zdarzenie(zadanie, typ, **dane):
     zadanie["zdarzenia"].append({"typ": typ, "t": round(time.time() - zadanie["start"], 1), **dane})
 
 
-async def wykonaj(zid, z):
+async def wykonaj(zid, z, admin):
     zad = ZADANIA[zid]
     async with BLOKADA:
         zad["start"] = time.time()
@@ -144,22 +228,44 @@ async def wykonaj(zid, z):
             zdarzenie(zad, "blad", tekst=f"{type(e).__name__}: {e}")
         nowe = sorted(p.name for p in AUDYTY.glob("*.pdf") if p.name not in przed)
         zad["pliki"] = nowe
-        zad["stan"] = "błąd" if zad.get("bledny") else "gotowe"
+        zad["stan"] = "błąd" if zad.get("bledny") else ("gotowe" if nowe else "bez-pdf")   # bez PDF to nie sukces
+        baza.zapisz_zdarzenie(admin, "audyt_koniec", f"{zad['stan']}; pliki={','.join(nowe) or '-'}; koszt={zad.get('koszt')}")
         zdarzenie(zad, "koniec", pliki=nowe, stan=zad["stan"])
 
 
-@app.post("/api/audyt", dependencies=[Depends(pilnuj)])
-async def nowy_audyt(z: Zlecenie):
+@app.post("/api/audyt")
+async def nowy_audyt(z: Zlecenie, admin=Depends(wymagaj_admina)):
     if BLOKADA.locked():
         raise HTTPException(409, "Trwa inny audyt. Poczekaj na jego zakończenie.")
     zid = secrets.token_hex(6)
-    ZADANIA[zid] = {"stan": "w kolejce", "zdarzenia": [], "start": time.time(), "pliki": []}
-    asyncio.create_task(wykonaj(zid, z))
+    ZADANIA[zid] = {"stan": "w kolejce", "zdarzenia": [], "start": time.time(), "pliki": [], "admin": admin["login"]}
+    baza.zapisz_zdarzenie(admin, "audyt_start", f"znaków={len(z.opis)}; plik={z.plik or '-'}; ai={z.zgoda_ai}; niepotw={z.niepotwierdzone}")
+    asyncio.create_task(wykonaj(zid, z, admin))
     return {"id": zid}
 
 
-@app.get("/api/audyt/{zid}/zdarzenia", dependencies=[Depends(pilnuj)])
-async def strumien(zid: str):
+@app.post("/api/plik")
+async def wczytaj_plik(request: Request, admin=Depends(wymagaj_admina)):
+    """Surowe ciało żądania = zawartość pliku; nazwa w nagłówku X-Nazwa-Pliku (bez multipart, bez dodatkowych zależności)."""
+    nazwa = unquote(request.headers.get("x-nazwa-pliku", ""))[:200] or "plik"
+    dl = request.headers.get("content-length")
+    if dl and dl.isdigit() and int(dl) > pliki.MAKS_BAJTOW:
+        raise HTTPException(413, f"Plik jest za duży (max {pliki.MAKS_BAJTOW // (1024 * 1024)} MB).")
+    dane = bytearray()
+    async for kawalek in request.stream():
+        dane += kawalek
+        if len(dane) > pliki.MAKS_BAJTOW:
+            raise HTTPException(413, f"Plik jest za duży (max {pliki.MAKS_BAJTOW // (1024 * 1024)} MB).")
+    try:
+        tekst, n = await asyncio.to_thread(pliki.wyciagnij, nazwa, bytes(dane))
+    except pliki.BladPliku as e:
+        raise HTTPException(e.kod, e.komunikat)
+    baza.zapisz_zdarzenie(admin, "plik_wczytany", f"{Path(nazwa).name}; bajtów={len(dane)}; znaków={n}")
+    return {"nazwa": Path(nazwa).name, "tekst": tekst, "znakow": n}
+
+
+@app.get("/api/audyt/{zid}/zdarzenia")
+async def strumien(zid: str, admin=Depends(wymagaj_admina)):
     if zid not in ZADANIA:
         raise HTTPException(404, "Nie ma takiego zadania")
 
@@ -177,27 +283,43 @@ async def strumien(zid: str):
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/api/audyty", dependencies=[Depends(pilnuj)])
-async def lista():
+@app.get("/api/audyty")
+async def lista(admin=Depends(wymagaj_admina)):
     return [{"nazwa": p.name, "rozmiar": p.stat().st_size, "data": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime))}
             for p in sorted(AUDYTY.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True)]
 
 
-@app.get("/api/audyty/{nazwa}", dependencies=[Depends(pilnuj)])
-async def pobierz(nazwa: str):
+@app.get("/api/audyty/{nazwa}")
+async def pobierz(nazwa: str, admin=Depends(wymagaj_admina)):
     sciezka = (AUDYTY / nazwa).resolve()
     if sciezka.parent != AUDYTY.resolve() or sciezka.suffix != ".pdf" or not sciezka.is_file():
         raise HTTPException(404, "Nie ma takiego pliku")
+    baza.zapisz_zdarzenie(admin, "pobranie_pdf", sciezka.name)
     return FileResponse(sciezka, media_type="application/pdf", filename=sciezka.name)
 
 
-@app.get("/", dependencies=[Depends(pilnuj)])
-async def strona():
-    odp = HTMLResponse((Path(__file__).parent / "statyczne" / "index.html").read_text(encoding="utf-8"))
-    odp.set_cookie("mitre_token", TOKEN, httponly=True, samesite="strict")
-    return odp
+# --- strony ---------------------------------------------------------------------------------------------------------
+def strona(nazwa):
+    return HTMLResponse((APP / "strony" / nazwa).read_text(encoding="utf-8"))
+
+
+@app.get("/logowanie")
+async def strona_logowania(request: Request):
+    return RedirectResponse("/", 303) if admin_lub_none(request) else strona("logowanie.html")
+
+
+@app.get("/")
+async def strona_glowna(request: Request):
+    return strona("index.html") if admin_lub_none(request) else RedirectResponse("/logowanie", 303)
+
+
+@app.get("/favicon.ico")
+async def favicon():
+    return Response(status_code=204)
 
 
 if __name__ == "__main__":
-    print(f"\nAgent mitre: http://127.0.0.1:{PORT}/?token={TOKEN}\n")
+    if baza.liczba_adminow() == 0:
+        print("\nUWAGA: brak administratorów, nikt się nie zaloguje. Załóż konto:  ./admin.sh dodaj <login>")
+    print(f"\nAgent mitre: http://127.0.0.1:{PORT}/\n")
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Logowanie: Agent mitre</title>
+  <link rel="stylesheet" href="/statyczne/styl.css">
+</head>
+<body>
+  <div class="logowanie-tlo">
+    <main class="logowanie-karta">
+      <h1>Agent mitre</h1>
+      <p>Dostęp tylko dla administratorów. Konta zakłada twórca aplikacji.</p>
+      <div id="komunikat" class="komunikat ukryte" role="alert"></div>
+      <form id="formularz" autocomplete="on">
+        <div class="pole">
+          <label for="login">Login</label>
+          <input id="login" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" autofocus>
+        </div>
+        <div class="pole">
+          <label for="haslo">Hasło</label>
+          <input id="haslo" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        </div>
+        <button class="przycisk" id="zaloguj" type="submit">Zaloguj</button>
+      </form>
+      <p class="stopka-logowania">Po wielu nieudanych próbach logowanie jest chwilowo blokowane.</p>
+    </main>
+  </div>
+  <script src="/statyczne/logowanie.js"></script>
+</body>
+</html>

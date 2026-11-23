@@ -10,3 +10,5 @@ dane/d3fend.json
 dane/cache-d3fend/
 # gotowe audyty (PDF) mogą dotyczyć prawdziwych incydentów - nie commitować
 audtyt/*.pdf
+# baza administratorów (hasła, sesje, dziennik) - nigdy do repozytorium
+aplikacja-web/dane/
