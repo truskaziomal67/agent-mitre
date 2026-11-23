@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instaluje agentów (agent-mitre, agent-mitre-lata) w Claude Code jako zwykłe pliki, z wpisanym katalogiem TEGO repozytorium.
+# Instaluje agentów (agent-mitre, agent-mitre-lata, agent-ogolny-ai) w Claude Code jako zwykłe pliki, z wpisanym katalogiem TEGO repozytorium.
 # Pliki w agenty/*.md są szablonami ze znacznikiem {{KAT}}; ta komenda podstawia prawdziwą ścieżkę (działa dla dowolnej lokalizacji i nazwy katalogu).
 #   ./agenty/zainstaluj.sh                 # do ~/.claude/agents (agenci widoczni w Claude Code)
 #   ./agenty/zainstaluj.sh /inny/katalog   # do wskazanego katalogu (np. do testu)
@@ -8,7 +8,7 @@ set -euo pipefail
 KAT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CEL="${1:-$HOME/.claude/agents}"
 mkdir -p "$CEL"
-for plik in "$KAT"/agenty/agent-mitre.md "$KAT"/agenty/agent-mitre-lata.md; do
+for plik in "$KAT"/agenty/agent-mitre.md "$KAT"/agenty/agent-mitre-lata.md "$KAT"/agenty/agent-ogolny-ai.md; do
   [ -f "$plik" ] || continue
   nazwa="$(basename "$plik")"
   if [ -e "$CEL/$nazwa" ] || [ -L "$CEL/$nazwa" ]; then mv -f "$CEL/$nazwa" "$CEL/$nazwa.bak"; fi
