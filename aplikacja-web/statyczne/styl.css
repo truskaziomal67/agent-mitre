@@ -1,18 +1,33 @@
-/* Agent mitre: wspólny arkusz stylów (strona główna i logowanie). Paleta bez zmian względem pierwszej wersji. */
+/* Agent mitre: wspólny arkusz stylów (strona główna i logowanie). Domyślna paleta bez zmian; ustawienia użytkownika zmieniają atrybuty data-* na <html>. */
+/* --- motywy: automatyczny (według systemu), jasny i ciemny; wybór użytkownika to atrybut data-motyw na <html> --- */
 :root {
+  --a-j: #1a3a5c; --a-c: #7fb0e6;      /* akcent: wartość dla motywu jasnego i ciemnego (zmieniana przez data-akcent) */
+  color-scheme: light;
   --tlo: #f6f7f9; --karta: #fff; --tekst: #1c2430; --przy: #55606e;
-  --akcent: #1a3a5c; --linia: #d9dee5; --ok: #1f7a45; --zle: #b3261e;
+  --akcent: var(--a-j); --linia: #d9dee5; --ok: #1f7a45; --zle: #b3261e;
   --akcent-tlo: color-mix(in srgb, var(--akcent) 9%, var(--karta));
   --ok-tlo: color-mix(in srgb, var(--ok) 12%, var(--karta));
   --zle-tlo: color-mix(in srgb, var(--zle) 12%, var(--karta));
   --promien: 12px;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-motyw="jasny"]) {
+    color-scheme: dark;
     --tlo: #12161c; --karta: #1b212a; --tekst: #e6eaf0; --przy: #98a3b1;
-    --akcent: #7fb0e6; --linia: #2c3541; --ok: #5cc58a; --zle: #f08a84;
+    --akcent: var(--a-c); --linia: #2c3541; --ok: #5cc58a; --zle: #f08a84;
   }
 }
+:root[data-motyw="ciemny"] {
+  color-scheme: dark;
+  --tlo: #12161c; --karta: #1b212a; --tekst: #e6eaf0; --przy: #98a3b1;
+  --akcent: var(--a-c); --linia: #2c3541; --ok: #5cc58a; --zle: #f08a84;
+}
+/* --- paleta akcentu (każda ma kontrast co najmniej 4,5:1 w obu motywach; sprawdza to test) --- */
+:root[data-akcent="zielony"]    { --a-j: #1b6b43; --a-c: #5cc58a; }
+:root[data-akcent="fioletowy"]  { --a-j: #5b3a9a; --a-c: #b9a0ee; }
+:root[data-akcent="bordowy"]    { --a-j: #8a2a3b; --a-c: #f0a3af; }
+:root[data-akcent="turkusowy"]  { --a-j: #0e6770; --a-c: #6cc9d1; }
+:root[data-akcent="grafitowy"]  { --a-j: #2f3a47; --a-c: #c3ccd6; }
 * { box-sizing: border-box; }
 html { font-size: 17px; }
 body { margin: 0; background: var(--tlo); color: var(--tekst); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -152,3 +167,49 @@ details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color
 .uzytkownik { margin-left: auto; }
 .pole input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--akcent); border-radius: 8px; background: transparent; color: var(--akcent); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
 .pole input[type="file"]::file-selector-button:hover { background: var(--akcent-tlo); }
+
+/* --- ustawienia użytkownika: rozmiar tekstu, gęstość, animacje (atrybuty data-* ustawia motyw.js i app.js) --- */
+:root[data-rozmiar="maly"] { font-size: 15px; }
+:root[data-rozmiar="duzy"] { font-size: 19px; }
+:root[data-rozmiar="bardzo-duzy"] { font-size: 21px; }
+
+:root[data-gestosc="zwarta"] body { line-height: 1.45; }
+:root[data-gestosc="zwarta"] main { padding-top: 14px; padding-bottom: 40px; }
+:root[data-gestosc="zwarta"] .pasek-wnetrze { padding-top: 8px; padding-bottom: 8px; }
+:root[data-gestosc="zwarta"] .karta { padding: 14px 16px; margin-bottom: 12px; }
+:root[data-gestosc="zwarta"] .krok { margin-top: 14px; }
+:root[data-gestosc="zwarta"] textarea { min-height: 150px; }
+:root[data-gestosc="zwarta"] .opcja { padding: 8px 12px; margin-bottom: 6px; }
+:root[data-gestosc="zwarta"] .przycisk { min-height: 40px; padding: 8px 18px; }
+:root[data-gestosc="zwarta"] #lista li, :root[data-gestosc="zwarta"] #b-lista li { padding: 8px 2px; }
+:root[data-gestosc="zwarta"] .wynik { padding: 12px 14px; }
+
+:root[data-animacje="wylaczone"] *, :root[data-animacje="wylaczone"] *::before, :root[data-animacje="wylaczone"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+
+/* --- widok Ustawienia --- */
+.ust-grupa { border: 0; margin: 0 0 22px; padding: 0; }
+.ust-grupa > legend { padding: 0; margin: 0 0 12px; font-size: 1.02rem; font-weight: 650; color: var(--akcent); }
+.ust-pozycja { margin: 0 0 18px; }
+.ust-nazwa { margin-bottom: 8px; }
+.ust-nazwa b { display: block; font-weight: 650; }
+.ust-nazwa span { color: var(--przy); font-size: .9rem; }
+.opcje-wyboru { display: flex; flex-wrap: wrap; gap: 8px; }
+.wybor { position: relative; cursor: pointer; }
+.wybor input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.kafel { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; min-height: 42px; border: 1px solid var(--linia); border-radius: 10px; background: var(--karta); font-weight: 600; transition: border-color .15s, background .15s; }
+.wybor:hover .kafel { border-color: var(--akcent); }
+.wybor input:checked + .kafel { border-color: var(--akcent); background: var(--akcent-tlo); box-shadow: 0 0 0 1px var(--akcent); color: var(--akcent); }
+.wybor input:focus-visible + .kafel { outline: 3px solid var(--akcent); outline-offset: 2px; }
+.probka { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--linia); flex: none; }
+/* próbka akcentu: lewa połowa to wartość dla motywu jasnego, prawa dla ciemnego */
+.probka[data-probka="granatowy"] { background: linear-gradient(90deg, #1a3a5c 50%, #7fb0e6 50%); }
+.probka[data-probka="zielony"]   { background: linear-gradient(90deg, #1b6b43 50%, #5cc58a 50%); }
+.probka[data-probka="fioletowy"] { background: linear-gradient(90deg, #5b3a9a 50%, #b9a0ee 50%); }
+.probka[data-probka="bordowy"]   { background: linear-gradient(90deg, #8a2a3b 50%, #f0a3af 50%); }
+.probka[data-probka="turkusowy"] { background: linear-gradient(90deg, #0e6770 50%, #6cc9d1 50%); }
+.probka[data-probka="grafitowy"] { background: linear-gradient(90deg, #2f3a47 50%, #c3ccd6 50%); }
+.podglad h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--akcent); }
+.podglad p { margin: 0 0 12px; }
+.podglad .chipy, .podglad .stan-wiersz { margin-bottom: 12px; }

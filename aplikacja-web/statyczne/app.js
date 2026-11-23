@@ -170,7 +170,7 @@ $("start").addEventListener("click", async () => {
   wTrakcie = true; $("start").disabled = true; $("start-info").textContent = "Audyt trwa…";
   $("postep").classList.remove("ukryte"); $("wynik").className = "wynik ukryte"; $("podobne").classList.add("ukryte"); $("dziennik").textContent = "";
   ustawStan("Uruchamianie agenta…", "praca"); $("czas").textContent = "";
-  $("postep").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("postep").scrollIntoView({ behavior: ruch(), block: "start" });
   let r;
   try {
     r = await api("/api/audyt", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -210,19 +210,6 @@ api("/api/ja").then((r) => r.json()).then((d) => { $("login").textContent = d.lo
 odswiezLicznik();
 odswiezListe();
 
-
-/* ---------- widoki ---------- */
-function pokazWidok(nazwa) {
-  const bib = nazwa === "biblioteka";
-  $("widok-audyt").classList.toggle("ukryte", bib);
-  $("widok-biblioteka").classList.toggle("ukryte", !bib);
-  $("nav-audyt").setAttribute("aria-current", bib ? "false" : "page");
-  $("nav-biblioteka").setAttribute("aria-current", bib ? "page" : "false");
-  if (bib) odswiezBiblioteke();
-  history.replaceState(null, "", bib ? "#biblioteka" : location.pathname);
-}
-$("nav-audyt").addEventListener("click", () => pokazWidok("audyt"));
-$("nav-biblioteka").addEventListener("click", () => pokazWidok("biblioteka"));
 
 /* ---------- biblioteka przypadków ---------- */
 let przypadkiWszystkie = [];
@@ -342,4 +329,104 @@ $("b-dodaj").addEventListener("click", async () => {
   } finally { $("b-dodaj").disabled = false; }
 });
 
-if (location.hash === "#biblioteka") pokazWidok("biblioteka");
+
+/* ---------- ustawienia użytkownika ---------- */
+const STYLOWE = ["motyw", "akcent", "rozmiar", "gestosc", "animacje"];
+let ustawienia = {}, opisUst = [], zmienione = {}, zapisUstTimer = null;
+
+function ruch() { return ustawienia.animacje === "wylaczone" ? "auto" : "smooth"; }
+function zapamietajLokalnie(u) { try { localStorage.setItem("mitre-ustawienia", JSON.stringify(u)); } catch { /* tryb prywatny */ } }
+function zastosujUstawienia(u) {
+  for (const k of STYLOWE) if (u[k]) document.documentElement.setAttribute("data-" + k, u[k]);
+  if (typeof u.domyslnie_biblioteka === "boolean" && !wTrakcie) $("uzyj-bib").checked = u.domyslnie_biblioteka;
+  $("szczegoly").open = !!u.szczegoly_agenta;
+  zapamietajLokalnie(u);
+}
+function zbudujFormularzUstawien() {
+  const kont = $("ust-formularz");
+  kont.textContent = "";
+  for (const grupa of [...new Set(opisUst.map((o) => o.grupa))]) {
+    const fs = tworz("fieldset", "ust-grupa");
+    fs.append(tworz("legend", "", grupa));
+    for (const o of opisUst.filter((x) => x.grupa === grupa)) {
+      const poz = tworz("div", "ust-pozycja");
+      if (o.typ === "wybor") {
+        const nazwa = tworz("div", "ust-nazwa");
+        nazwa.append(tworz("b", "", o.etykieta), tworz("span", "", o.opis));
+        const wybor = tworz("div", "opcje-wyboru");
+        wybor.setAttribute("role", "radiogroup");
+        wybor.setAttribute("aria-label", o.etykieta);
+        for (const w of o.wartosci) {
+          const lab = tworz("label", "wybor"), inp = tworz("input"), kafel = tworz("span", "kafel");
+          inp.type = "radio"; inp.name = "ust-" + o.klucz; inp.value = w.id; inp.checked = ustawienia[o.klucz] === w.id;
+          if (o.probki) { const pr = tworz("span", "probka"); pr.dataset.probka = w.id; kafel.append(pr); }
+          kafel.append(document.createTextNode(w.etykieta));
+          inp.addEventListener("change", () => zmienUstawienie(o.klucz, w.id));
+          lab.append(inp, kafel); wybor.append(lab);
+        }
+        poz.append(nazwa, wybor);
+      } else {
+        const lab = tworz("label", "opcja"), inp = tworz("input"), tekst = tworz("div");
+        inp.type = "checkbox"; inp.checked = !!ustawienia[o.klucz];
+        tekst.append(tworz("b", "", o.etykieta), tworz("span", "", o.opis));
+        inp.addEventListener("change", () => zmienUstawienie(o.klucz, inp.checked));
+        lab.append(inp, tekst); poz.append(lab);
+      }
+      fs.append(poz);
+    }
+    kont.append(fs);
+  }
+}
+async function wczytajUstawienia() {
+  try {
+    const r = await api("/api/ustawienia");
+    if (!r.ok) return;
+    const d = await r.json();
+    ustawienia = d.ustawienia; opisUst = d.opis;
+    zastosujUstawienia(ustawienia);
+    zbudujFormularzUstawien();
+  } catch { $("ust-formularz").textContent = "Nie udało się wczytać ustawień."; }
+}
+async function zapiszUstawienia() {
+  const paczka = zmienione; zmienione = {};
+  try {
+    const r = await api("/api/ustawienia", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(paczka) });
+    if (!r.ok) { $("ust-status").textContent = await komunikatBledu(r); await wczytajUstawienia(); return; }
+    $("ust-status").textContent = "Zapisano na Twoim koncie.";
+  } catch (e) {
+    if (e.message !== "Sesja wygasła") $("ust-status").textContent = "Nie udało się zapisać (zmiana działa tylko w tej przeglądarce).";
+  }
+}
+function zmienUstawienie(klucz, wartosc) {
+  ustawienia = { ...ustawienia, [klucz]: wartosc };
+  zmienione[klucz] = wartosc;
+  zastosujUstawienia(ustawienia);          // podgląd na żywo
+  $("ust-status").textContent = "Zapisywanie…";
+  clearTimeout(zapisUstTimer);
+  zapisUstTimer = setTimeout(zapiszUstawienia, 350);
+}
+$("ust-reset").addEventListener("click", async () => {
+  clearTimeout(zapisUstTimer); zmienione = {};
+  try {
+    const r = await api("/api/ustawienia", { method: "DELETE" });
+    if (!r.ok) { $("ust-status").textContent = await komunikatBledu(r); return; }
+    ustawienia = (await r.json()).ustawienia;
+    zastosujUstawienia(ustawienia); zbudujFormularzUstawien();
+    $("ust-status").textContent = "Przywrócono ustawienia domyślne.";
+  } catch (e) { if (e.message !== "Sesja wygasła") $("ust-status").textContent = "Nie udało się przywrócić ustawień."; }
+});
+
+/* ---------- widoki ---------- */
+const WIDOKI = ["audyt", "biblioteka", "ustawienia"];
+function pokazWidok(nazwa) {
+  if (!WIDOKI.includes(nazwa)) nazwa = "audyt";
+  for (const w of WIDOKI) {
+    $("widok-" + w).classList.toggle("ukryte", w !== nazwa);
+    $("nav-" + w).setAttribute("aria-current", w === nazwa ? "page" : "false");
+  }
+  if (nazwa === "biblioteka") odswiezBiblioteke();
+  history.replaceState(null, "", nazwa === "audyt" ? location.pathname : "#" + nazwa);
+}
+for (const w of WIDOKI) $("nav-" + w).addEventListener("click", () => pokazWidok(w));
+pokazWidok(location.hash.slice(1));
+wczytajUstawienia();

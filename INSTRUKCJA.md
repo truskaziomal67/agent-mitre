@@ -31,7 +31,8 @@ Otwórz w przeglądarce **http://127.0.0.1:8765/** i zaloguj się. W nagłówku 
    Audyt trwa zwykle 2–4 minuty (ok. 0,5 USD w przeliczeniu na tokeny; przy abonamencie zużywa jego limity). PDF pojawia się na liście i w `audtyt/`.
 2. Zakładka **Biblioteka przypadków**: Twoja lokalna baza zanonimizowanych incydentów z zatwierdzonymi technikami ATT&CK. Agent szuka w niej
    podobnych przypadków. Nie wpisuj tu danych osobowych ani nazw firm (aplikacja blokuje PESEL, NIP, e-mail, IP, numery kart/kont/telefonów).
-3. Wymiana biblioteki z autorem: `./admin.sh eksport-biblioteki plik.json` oraz `./admin.sh import-biblioteki plik.json`.
+3. Zakładka **Ustawienia**: motyw jasny/ciemny/automatyczny, kolor akcentu, rozmiar tekstu, gęstość układu, animacje i domyślne opcje audytu. Zmiany działają od razu i są zapisane na Twoim koncie.
+4. Wymiana biblioteki z autorem: `./admin.sh eksport-biblioteki plik.json` oraz `./admin.sh import-biblioteki plik.json`.
 
 ## Przydatne polecenia (w `aplikacja-web`)
 - `./admin.sh lista | dodaj <login> | haslo <login> | dziennik` — konta i dziennik zdarzeń;

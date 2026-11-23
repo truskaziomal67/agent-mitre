@@ -37,6 +37,18 @@ wygasa po 2 h bezczynności lub 12 h. Po 5 nieudanych próbach logowanie konta j
 - Aplikacja działa po zwykłym HTTP na localhoście. Udostępnienie innym osobom w sieci wymaga HTTPS (reverse proxy), `Secure` na ciasteczku
   i zmiany nasłuchu. Nie rób tego bez tego.
 
+## Ustawienia użytkownika (zakładka „Ustawienia”)
+Każdy administrator ma własne ustawienia, zapisane na jego koncie (obowiązują na każdym urządzeniu) i stosowane od razu, z podglądem na żywo.
+- **Wygląd:** motyw (automatyczny wg systemu / jasny / ciemny), kolor akcentu (granatowy, zielony, fioletowy, bordowy, turkusowy, grafitowy),
+  rozmiar tekstu (4 stopnie), gęstość układu (standardowa / zwarta), animacje (wg systemu / wyłączone).
+- **Audyt:** domyślny stan opcji „Użyj biblioteki przypadków” i rozwijanie szczegółów kroków agenta.
+- „Przywróć domyślne” czyści ustawienia konta. Ostatni wygląd jest też zapamiętywany w przeglądarce (`localStorage`), żeby motyw
+  stosował się przed wyświetleniem strony (bez migania) także na ekranie logowania.
+- **Jak dodać nowe ustawienie:** w `ustawienia.py` (słownik `SCHEMAT`: typ, wartości, etykiety, domyślna). Formularz i walidacja biorą dane
+  stamtąd. Jeśli ustawienie zmienia wygląd, dopisz regułę `:root[data-<klucz>="<wartość>"]` w `statyczne/styl.css` oraz wartość w `statyczne/motyw.js`
+  i `STYLOWE` w `app.js`; testy (`testy/test_ustawienia.py`) wykryją brakujący styl lub rozjazd.
+- Każda paleta akcentu ma kontrast co najmniej 4,5:1 (WCAG AA) w obu motywach, co sprawdza test.
+
 ## Wczytywanie plików
 Limit 2 MB i 20 000 znaków (dłuższy opis jest odrzucany z komunikatem, nie ucinany po cichu). `.docx` czytany bez parsera XML (ochrona
 przed bombami XML/zip), `.pdf` przez `pdftotext` (limit 40 stron i 30 s; skan bez warstwy tekstowej da błąd). Pliki są niezaufane.
@@ -83,5 +95,5 @@ modelu. Audyt: ok. 2–4 minuty i ok. $0,5. Naraz działa jeden audyt. Gdy agent
 (Do testów: `.venv/bin/pip install -r requirements-dev.txt`.)
 
 ## Układ plików
-`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `sprawdz_srodowisko.py` · `instaluj.sh` · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
-`statyczne/styl.css`, `app.js`, `logowanie.js`
+`serwer.py` (API) · `baza.py` (konta, sesje, dziennik) · `przypadki.py` (biblioteka) · `ustawienia.py` · `sprawdz_srodowisko.py` · `instaluj.sh` · `pliki.py` (wczytywanie) · `admin.py` (CLI) · `strony/*.html` ·
+`statyczne/styl.css`, `motyw.js`, `app.js`, `logowanie.js`

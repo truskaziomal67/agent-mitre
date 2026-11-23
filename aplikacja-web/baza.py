@@ -64,6 +64,12 @@ CREATE TABLE IF NOT EXISTS przypadki (
     pdf BLOB,
     utworzono REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ustawienia (
+    admin_id INTEGER NOT NULL REFERENCES administratorzy(id) ON DELETE CASCADE,
+    klucz TEXT NOT NULL,
+    wartosc TEXT NOT NULL,
+    PRIMARY KEY (admin_id, klucz)
+);
 CREATE TABLE IF NOT EXISTS dziennik (
     id INTEGER PRIMARY KEY,
     czas REAL NOT NULL,

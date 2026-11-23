@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Agent mitre</title>
+  <script src="/statyczne/motyw.js"></script>
   <link rel="stylesheet" href="/statyczne/styl.css">
 </head>
 <body>
@@ -16,6 +17,7 @@
       <nav class="nawigacja" aria-label="Widoki aplikacji">
         <button type="button" id="nav-audyt" aria-current="page">Audyt</button>
         <button type="button" id="nav-biblioteka">Biblioteka przypadków</button>
+        <button type="button" id="nav-ustawienia">Ustawienia</button>
       </nav>
       <div class="uzytkownik">
         <span id="konto-claude" class="plakietka" title="Konto Claude, z którego rozliczane są audyty na tym komputerze"></span>
@@ -152,6 +154,33 @@
             <p class="opis-karty">Widoczne dla wszystkich administratorów.</p>
             <input class="szukaj" id="b-szukaj" type="search" placeholder="Szukaj po tytule lub technice…" aria-label="Szukaj przypadku">
             <ul id="b-lista" class="przypadki"><li><span class="pusto">Ładowanie…</span></li></ul>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <div id="widok-ustawienia" class="ukryte">
+      <div class="siatka">
+        <div>
+          <section class="karta" aria-labelledby="t-ust">
+            <h2 id="t-ust">Ustawienia</h2>
+            <p class="opis-karty">Zmiany stosują się od razu i są zapamiętywane na Twoim koncie, więc obowiązują też na innych urządzeniach.</p>
+            <div id="ust-formularz"><span class="pusto">Ładowanie…</span></div>
+            <div class="akcje">
+              <button class="przycisk drugi" id="ust-reset" type="button">Przywróć domyślne</button>
+              <span class="pusto" id="ust-status" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section class="karta podglad" aria-labelledby="t-podglad">
+            <h2 id="t-podglad">Podgląd</h2>
+            <p class="opis-karty">Tak wyglądają typowe elementy aplikacji z Twoimi ustawieniami.</p>
+            <h3>Przejęcie konta pocztowego</h3>
+            <p>Atakujący użył password sprayingu i przejął konto księgowej. Wniosek: brak drugiego składnika.</p>
+            <div class="chipy"><span class="chip">T1110.003</span><span class="chip">T1114.003</span><span class="chip">T1657</span></div>
+            <div class="stan-wiersz"><span class="plakietka ok"><span class="kropka"></span>Gotowe</span><span class="plakietka praca"><span class="kropka"></span>W trakcie</span><span class="plakietka blad"><span class="kropka"></span>Błąd</span></div>
+            <button class="przycisk" type="button" tabindex="-1">Przykładowy przycisk</button>
           </section>
         </aside>
       </div>
