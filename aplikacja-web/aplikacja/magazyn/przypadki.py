@@ -14,10 +14,10 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-import baza
-import pliki
+from aplikacja.magazyn import baza
+from aplikacja.dokumenty import pliki
 
-KAT = Path(__file__).resolve().parent.parent
+KAT = Path(__file__).resolve().parents[3]
 MAKS_PDF = 5 * 1024 * 1024
 MIN_OPIS, MAKS_OPIS = 100, pliki.MAKS_ZNAKOW
 MAKS_TECHNIK = 30

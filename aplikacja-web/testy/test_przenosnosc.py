@@ -18,9 +18,9 @@ sys.path.insert(0, str(APP))
 TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-przenosnosc.db"))
 
-import konfig  # noqa: E402
+from aplikacja import konfig  # noqa: E402
 import serwer  # noqa: E402
-import sprawdz_srodowisko as sr  # noqa: E402
+from aplikacja import srodowisko as sr  # noqa: E402
 
 KAT = APP.parent
 

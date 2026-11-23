@@ -6,8 +6,8 @@ from urllib.parse import urlparse
 
 from fastapi import Depends, HTTPException, Request
 
-import baza
-import konfig
+from aplikacja.magazyn import baza
+from aplikacja import konfig
 
 
 def sprawdz_zrodlo(request: Request):

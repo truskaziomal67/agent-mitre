@@ -1,7 +1,7 @@
 """Trasy HTTP aplikacji, podzielone tematycznie. Wspólne mapowanie błędów aplikacji na odpowiedzi HTTP."""
 from fastapi import HTTPException
 
-import baza
+from aplikacja.magazyn import baza
 
 
 def blad_http(e):

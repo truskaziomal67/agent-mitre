@@ -12,7 +12,7 @@ import os
 import shutil
 import sys
 
-import konfig
+from aplikacja import konfig
 
 DOMENY_DANYCH = ["capec.mitre.org", "cwe.mitre.org", "d3fend.mitre.org", "raw.githubusercontent.com", "services.nvd.nist.gov", "www.cisa.gov"]
 DOMENY_AI = ["api.anthropic.com"]

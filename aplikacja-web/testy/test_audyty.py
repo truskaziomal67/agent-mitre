@@ -20,15 +20,15 @@ sys.path.insert(0, str(APP / "testy"))
 TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-audyty.db"))
 
-import audyt_pdf  # noqa: E402
-import baza  # noqa: E402
-import dostep  # noqa: E402
-import historia  # noqa: E402
-import konfig  # noqa: E402
-import piaskownica  # noqa: E402
+from aplikacja.dokumenty import audyt_pdf  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
+from aplikacja import dostep  # noqa: E402
+from aplikacja.magazyn import historia  # noqa: E402
+from aplikacja import konfig  # noqa: E402
+from aplikacja.agent import piaskownica  # noqa: E402
 import serwer  # noqa: E402
-import ustawienia  # noqa: E402
-import zadania  # noqa: E402
+from aplikacja.magazyn import ustawienia  # noqa: E402
+from aplikacja.agent import zadania  # noqa: E402
 from pomoc import sztuczny_agent  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 

@@ -2,7 +2,7 @@
 import asyncio
 import time
 
-import konfig
+from aplikacja import konfig
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock, ToolUseBlock
 
 

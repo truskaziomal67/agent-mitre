@@ -5,9 +5,9 @@ from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-import baza
-import dostep
-import pliki
+from aplikacja.magazyn import baza
+from aplikacja import dostep
+from aplikacja.dokumenty import pliki
 
 router = APIRouter()
 

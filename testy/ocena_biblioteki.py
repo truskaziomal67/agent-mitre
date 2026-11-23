@@ -17,7 +17,7 @@ from pathlib import Path
 KAT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KAT / "aplikacja-web"))
 sys.path.insert(0, str(KAT / "testy"))
-import przypadki  # noqa: E402
+from aplikacja.magazyn import przypadki  # noqa: E402
 
 
 def policz(k=3, z_narzedziem=False):

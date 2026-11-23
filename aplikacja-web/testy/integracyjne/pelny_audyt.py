@@ -18,9 +18,9 @@ TMP = tempfile.TemporaryDirectory()
 os.environ["MITRE_BAZA"] = str(Path(TMP.name) / "integracja.db")
 os.environ.pop("MITRE_PIASKOWNICA", None)           # domyślnie włączona: o to chodzi w tym teście
 
-import baza  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
 import httpx  # noqa: E402
-import konfig  # noqa: E402
+from aplikacja import konfig  # noqa: E402
 import serwer  # noqa: E402
 import uvicorn  # noqa: E402
 

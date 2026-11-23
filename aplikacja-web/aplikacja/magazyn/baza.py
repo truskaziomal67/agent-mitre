@@ -14,7 +14,7 @@ import json
 from contextlib import contextmanager
 from pathlib import Path
 
-SCIEZKA = Path(os.environ.get("MITRE_BAZA") or Path(__file__).resolve().parent / "dane" / "aplikacja.db")
+SCIEZKA = Path(os.environ.get("MITRE_BAZA") or Path(__file__).resolve().parents[2] / "dane" / "aplikacja.db")
 BEZCZYNNOSC = 2 * 3600       # sesja wygasa po 2 h bez aktywności
 MAKS_SESJA = 12 * 3600       # i najpóźniej po 12 h od zalogowania
 MAKS_NIEUDANYCH = 5          # tyle nieudanych prób w oknie blokuje logowanie
@@ -355,7 +355,7 @@ def ostatnie_zdarzenia(n=50):
 
 
 # --- logowanie dwuskładnikowe (TOTP) --------------------------------------------------------------------------------------
-import totp  # noqa: E402
+from aplikacja.magazyn import totp  # noqa: E402
 
 
 def _zablokowane(c, klucz, teraz):

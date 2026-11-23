@@ -13,14 +13,14 @@ from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ResultMessag
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-import baza
-import bramka
-import historia
-import konfig
-import piaskownica
-import pliki
-import przypadki
-import ustawienia
+from aplikacja.magazyn import baza
+from aplikacja.agent import bramka
+from aplikacja.magazyn import historia
+from aplikacja import konfig
+from aplikacja.agent import piaskownica
+from aplikacja.dokumenty import pliki
+from aplikacja.magazyn import przypadki
+from aplikacja.magazyn import ustawienia
 
 AKTYWNE = historia.AKTYWNE
 ZADANIA: dict[str, dict] = {}

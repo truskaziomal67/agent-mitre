@@ -4,7 +4,7 @@ Jedno źródło prawdy: SCHEMAT poniżej. Z niego korzystają walidacja po stron
 oraz testy spójności z CSS i motyw.js. Nowe ustawienie dodaje się tu (i, jeśli styluje wygląd, w styl.css oraz motyw.js).
 Tylko biblioteka standardowa.
 """
-import baza
+from aplikacja.magazyn import baza
 
 # typ "wybor": jedna z wartości; typ "tak_nie": wartość logiczna. "styl": True => ustawia atrybut data-<klucz> na <html> (CSS).
 SCHEMAT = {

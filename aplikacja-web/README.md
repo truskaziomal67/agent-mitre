@@ -99,6 +99,12 @@ Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPat
 (nie była uruchamiana, bo repozytorium nie ma zdalnego serwera).
 
 ## Układ plików
-`serwer.py` (składanie aplikacji) · `konfig.py` · `dostep.py` (logowanie, limity) · `bramka.py` + `piaskownica.py` (ograniczenia agenta) · `zadania.py` (kolejka, agent) · `historia.py` · `baza.py` (konta, sesje, 2FA, kopie) ·
-`totp.py` · `przypadki.py` · `ustawienia.py` · `eksport.py` · `audyt_pdf.py` · `pliki.py` · `trasy/` (API tematycznie) · `admin.py` · `sprawdz_srodowisko.py` · `instaluj.sh` · `strony/*.html` ·
-`statyczne/` (`styl.css`, `motyw.js`, `wspolne.js`, `audyt.js`, `biblioteka.js`, `ustawienia.js`, `app.js`, `logowanie.js`)
+    serwer.py  admin.py  sprawdz_srodowisko.py     wejścia (uruchamiane z powłoki: uruchom.sh, admin.sh, instaluj.sh)
+    aplikacja/                                      kod aplikacji (pakiet Pythona)
+      konfig.py  dostep.py  srodowisko.py           ścieżki i środowisko · logowanie i limity · kontrola systemu
+      agent/        zadania.py (kolejka, uruchamianie agenta) · bramka.py + piaskownica.py (ograniczenia agenta)
+      magazyn/      baza.py (konta, sesje, 2FA, kopie) · historia.py · przypadki.py (biblioteka) · ustawienia.py · totp.py
+      dokumenty/    pliki.py (wczytywanie) · eksport.py (Word/Markdown) · audyt_pdf.py (techniki z PDF)
+      trasy/        API podzielone tematycznie (konto, audyty, biblioteka, ustawienia, pliki, strony)
+    strony/ statyczne/ szablony/                    HTML, CSS i JS (styl.css, motyw.js, wspolne.js, audyt.js, biblioteka.js, ustawienia.js, app.js, logowanie.js), szablon raportu
+    testy/  dane/                                   testy · dane lokalne (baza, kopie; poza gitem)

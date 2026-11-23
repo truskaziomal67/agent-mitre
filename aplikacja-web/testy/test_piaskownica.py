@@ -9,8 +9,8 @@ from unittest import mock
 APP = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(APP))
 
-import konfig  # noqa: E402
-import piaskownica  # noqa: E402
+from aplikacja import konfig  # noqa: E402
+from aplikacja.agent import piaskownica  # noqa: E402
 
 
 class TestUstawieniaPiaskownicy(unittest.TestCase):
@@ -98,7 +98,7 @@ class TestUstawieniaPiaskownicy(unittest.TestCase):
 
 class TestBramkaZPrywatnymTmp(unittest.TestCase):
     def test_sciezki_dozwolone_zaleza_od_piaskownicy(self):
-        import bramka
+        from aplikacja.agent import bramka
         with mock.patch.dict(os.environ, {"MITRE_PIASKOWNICA": "wlaczona"}):
             dozwolone = bramka.dozwolone_sciezki()
             self.assertIn(piaskownica.KATALOG_TMP.resolve(), dozwolone)
@@ -110,7 +110,7 @@ class TestBramkaZPrywatnymTmp(unittest.TestCase):
 
     def test_rm_tylko_dla_jednoznacznie_wskazanych_plikow_tymczasowych(self):
         import asyncio
-        import bramka
+        from aplikacja.agent import bramka
 
         def decyzja(cmd):
             return type(asyncio.run(bramka.bramka("Bash", {"command": cmd}, None))).__name__

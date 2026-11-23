@@ -24,10 +24,10 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I nie dodaje katalogu skryptu
-import baza  # noqa: E402
-import przypadki  # noqa: E402
-import historia  # noqa: E402
-import konfig  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
+from aplikacja.magazyn import przypadki  # noqa: E402
+from aplikacja.magazyn import historia  # noqa: E402
+from aplikacja import konfig  # noqa: E402
 
 
 def czas(t):

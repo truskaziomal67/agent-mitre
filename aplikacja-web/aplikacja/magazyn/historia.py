@@ -3,8 +3,8 @@ import json
 import re
 import time
 
-import baza
-import konfig
+from aplikacja.magazyn import baza
+from aplikacja import konfig
 
 AKTYWNE = ("w kolejce", "działa")
 MAKS_ZDARZEN = 300

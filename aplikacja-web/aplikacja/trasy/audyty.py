@@ -6,14 +6,14 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 
-import audyt_pdf
-import baza
-import dostep
-import eksport
-import historia
-import konfig
-import zadania
-from trasy import blad_http
+from aplikacja.dokumenty import audyt_pdf
+from aplikacja.magazyn import baza
+from aplikacja import dostep
+from aplikacja.dokumenty import eksport
+from aplikacja.magazyn import historia
+from aplikacja import konfig
+from aplikacja.agent import zadania
+from aplikacja.trasy import blad_http
 
 router = APIRouter()
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

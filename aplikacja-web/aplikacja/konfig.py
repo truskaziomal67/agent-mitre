@@ -5,7 +5,7 @@ Wartości zależne od środowiska są funkcjami, żeby testy i zmiana zmiennych 
 import os
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent
+APP = Path(__file__).resolve().parent.parent
 KAT = APP.parent                                       # katalog główny repozytorium
 AUDYTY = KAT / "audtyt"
 SZABLON = APP / "szablony" / "audyt-iso27001-szablon.md"   # szablon raportu dołączony do aplikacji (po stronie serwera)

@@ -17,10 +17,10 @@ sys.path.insert(0, str(APP))
 TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("MITRE_BAZA", str(Path(TMP.name) / "test-ustawienia.db"))
 
-import baza  # noqa: E402
-import dostep  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
+from aplikacja import dostep  # noqa: E402
 import serwer  # noqa: E402
-import ustawienia  # noqa: E402
+from aplikacja.magazyn import ustawienia  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 HASLO = "Silne-Haslo-123"

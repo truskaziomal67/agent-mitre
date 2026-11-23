@@ -2,8 +2,8 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-import dostep
-import konfig
+from aplikacja import dostep
+from aplikacja import konfig
 
 router = APIRouter()
 

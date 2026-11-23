@@ -19,9 +19,9 @@ sys.path.insert(0, str(APP))
 TMP = tempfile.TemporaryDirectory()
 os.environ["MITRE_BAZA"] = str(Path(TMP.name) / "test.db")   # przed importem baza/serwer
 
-import baza  # noqa: E402
-import dostep  # noqa: E402
-import pliki  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
+from aplikacja import dostep  # noqa: E402
+from aplikacja.dokumenty import pliki  # noqa: E402
 import serwer  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 

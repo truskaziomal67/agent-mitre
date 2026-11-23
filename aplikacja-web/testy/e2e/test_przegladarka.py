@@ -29,15 +29,15 @@ try:
 except ImportError as e:      # pragma: no cover
     BRAK_PLAYWRIGHT = str(e)
 
-import audyt_pdf  # noqa: E402
-import baza  # noqa: E402
-import dostep  # noqa: E402
-import konfig  # noqa: E402
-import przypadki  # noqa: E402
+from aplikacja.dokumenty import audyt_pdf  # noqa: E402
+from aplikacja.magazyn import baza  # noqa: E402
+from aplikacja import dostep  # noqa: E402
+from aplikacja import konfig  # noqa: E402
+from aplikacja.magazyn import przypadki  # noqa: E402
 import serwer  # noqa: E402
-import totp  # noqa: E402
+from aplikacja.magazyn import totp  # noqa: E402
 import uvicorn  # noqa: E402
-import zadania  # noqa: E402
+from aplikacja.agent import zadania  # noqa: E402
 from pomoc import sztuczny_agent  # noqa: E402
 
 HASLO = "Silne-Haslo-123"

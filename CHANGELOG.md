@@ -2,6 +2,10 @@
 
 Format: najnowsze na górze. Wersja jest w pliku `WERSJA` i wypisywana w stopce aplikacji oraz w nazwie paczki.
 
+## Nieopublikowane
+**Porządek w kodzie**
+- Moduły aplikacji przeniesione do pakietu `aplikacja/` (agent, magazyn, dokumenty, trasy); w katalogu głównym zostały tylko wejścia `serwer.py`, `admin.py`, `sprawdz_srodowisko.py`. Zachowanie bez zmian.
+
 ## 0.6.0 (2026-11-23)
 **Audyty**
 - Historia audytów w bazie, prywatna dla każdego użytkownika (stan, koszt, czas, pliki, przebieg); wynik przeżywa restart serwera.

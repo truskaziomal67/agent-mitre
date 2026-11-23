@@ -6,8 +6,8 @@ from pathlib import Path
 
 from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny
 
-import konfig
-import piaskownica
+from aplikacja import konfig
+from aplikacja.agent import piaskownica
 
 ZAKAZ_BASH = re.compile(
     r"\b(curl|wget|ssh|scp|sftp|nc|ncat|socat|telnet|sudo|su|chmod|chown|mkfs|dd|crontab|systemctl|apt|apt-get|pip|pip3|npm|"

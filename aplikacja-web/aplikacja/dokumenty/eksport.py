@@ -6,7 +6,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-import konfig
+from aplikacja import konfig
 
 _BLOKADA = threading.Lock()   # generator HTML ma stan globalny, a LibreOffice nie lubi równoległych konwersji z tym samym profilem
 

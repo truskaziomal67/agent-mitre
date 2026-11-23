@@ -13,22 +13,22 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-import baza
-import historia
-import konfig
-import piaskownica
-import sprawdz_srodowisko as srodowisko
-from trasy import audyty as trasy_audyty
-from trasy import biblioteka as trasy_biblioteka
-from trasy import konto as trasy_konto
-from trasy import pliki_api as trasy_pliki
-from trasy import strony as trasy_strony
-from trasy import ust as trasy_ust
+from aplikacja.magazyn import baza
+from aplikacja.magazyn import historia
+from aplikacja import konfig
+from aplikacja.agent import piaskownica
+from aplikacja import srodowisko as srodowisko
+from aplikacja.trasy import audyty as trasy_audyty
+from aplikacja.trasy import biblioteka as trasy_biblioteka
+from aplikacja.trasy import konto as trasy_konto
+from aplikacja.trasy import pliki_api as trasy_pliki
+from aplikacja.trasy import strony as trasy_strony
+from aplikacja.trasy import ust as trasy_ust
 
 # --- zgodność wsteczna: nazwy używane wcześniej przez testy i skrypty ---------------------------------------------------------------
-from bramka import bramka, sciezka_ok, wyniki_narzedzi  # noqa: E402,F401
-from konfig import APP, AUDYTY, KAT, PORT, SZABLON  # noqa: E402,F401
-from zadania import Zlecenie, instrukcja_agenta, prompt_zadania  # noqa: E402,F401
+from aplikacja.agent.bramka import bramka, sciezka_ok, wyniki_narzedzi  # noqa: E402,F401
+from aplikacja.konfig import APP, AUDYTY, KAT, PORT, SZABLON  # noqa: E402,F401
+from aplikacja.agent.zadania import Zlecenie, instrukcja_agenta, prompt_zadania  # noqa: E402,F401
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 

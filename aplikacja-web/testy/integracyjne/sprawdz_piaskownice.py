@@ -12,8 +12,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(APP))
 
-import konfig  # noqa: E402
-import piaskownica  # noqa: E402
+from aplikacja import konfig  # noqa: E402
+from aplikacja.agent import piaskownica  # noqa: E402
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query  # noqa: E402
 from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny  # noqa: E402
 

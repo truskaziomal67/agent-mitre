@@ -1,9 +1,9 @@
 """Ustawienia użytkownika (wygląd i domyślne opcje audytu)."""
 from fastapi import APIRouter, Depends, HTTPException
 
-import baza
-import dostep
-import ustawienia
+from aplikacja.magazyn import baza
+from aplikacja import dostep
+from aplikacja.magazyn import ustawienia
 
 router = APIRouter()
 

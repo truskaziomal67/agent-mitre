@@ -5,11 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-import baza
-import dostep
-import pliki
-import przypadki
-from trasy import blad_http
+from aplikacja.magazyn import baza
+from aplikacja import dostep
+from aplikacja.dokumenty import pliki
+from aplikacja.magazyn import przypadki
+from aplikacja.trasy import blad_http
 
 router = APIRouter()
 
