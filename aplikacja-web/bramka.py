@@ -63,6 +63,10 @@ def _argument_tymczasowy(arg):
     arg = arg.replace("${TMPDIR}", "$TMPDIR")
     if ".." in arg.split("/") or "~" in arg:
         return False
+    if arg.startswith("/"):
+        sciezka, tmp_agenta = Path(arg), piaskownica.KATALOG_TMP
+        if konfig.KAT in sciezka.parents and tmp_agenta not in sciezka.parents:
+            return False       # wewnątrz repozytorium wolno usuwać tylko w prywatnym katalogu tymczasowym (repozytorium może leżeć pod /tmp)
     return (arg.startswith(("/tmp/", "$TMPDIR/", str(piaskownica.KATALOG_TMP) + "/")) or "/.agent-tmp/" in arg) and not arg.startswith("$TMPDIR/..")
 
 
