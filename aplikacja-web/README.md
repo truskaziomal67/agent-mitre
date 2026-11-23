@@ -31,6 +31,12 @@ wygasa po 2 h bezczynności lub 12 h. Po 5 nieudanych próbach logowanie konta j
 Limit 2 MB i 20 000 znaków (dłuższy opis jest odrzucany z komunikatem, nie ucinany po cichu). `.docx` czytany bez parsera XML (ochrona
 przed bombami XML/zip), `.pdf` przez `pdftotext` (limit 40 stron i 30 s; skan bez warstwy tekstowej da błąd). Pliki są niezaufane.
 
+## Szablon raportu (po stronie serwera)
+Szablon audytu jest dołączony do aplikacji: `szablony/audyt-iso27001-szablon.md`. Agent dostaje jego pełną ścieżkę z serwera w każdym
+zadaniu, a użytkownicy strony nie potrzebują go u siebie (strona tylko wysyła opis i pobiera PDF). Oryginał jest w `../szablony/`
+(używa go też agent w CLI). Po zmianie oryginału uruchom `./synchronizuj-szablon.sh`; test wykrywa rozjazd obu kopii, a serwer nie
+wystartuje bez szablonu. Po zmianie kodu aplikacji lub szablonu uruchom serwer ponownie (działający serwer nie widzi zmian).
+
 ## Ograniczenia agenta (bramka w `serwer.py`)
 Narzędzia: Bash, Read, Grep, Glob. Zapis, WebFetch/WebSearch i podagenci wyłączone; agent nie ma dostępu do `dane/` (baza haseł) ani `.venv`.
 Bash: zablokowane m.in. `curl`, `wget`, `ssh`, `sudo`, `pip`, `sqlite3`, `.claude/`, `rm` poza `/tmp`. Treść zapisywana przez

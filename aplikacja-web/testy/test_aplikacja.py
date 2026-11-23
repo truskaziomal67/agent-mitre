@@ -252,6 +252,25 @@ class TestPliki(Podstawa):
         self.assertEqual(r.json()["nazwa"], "passwd.txt")
 
 
+class TestSzablon(unittest.TestCase):
+    def test_szablon_dolaczony_do_aplikacji_i_zgodny_z_oryginalem(self):
+        self.assertTrue(serwer.SZABLON.is_file(), "brak szablonu w folderze aplikacji")
+        self.assertEqual(serwer.SZABLON.parent, APP / "szablony")
+        oryginal = serwer.KAT / "szablony" / "audyt-iso27001-szablon.md"
+        self.assertEqual(serwer.SZABLON.read_bytes(), oryginal.read_bytes(),
+                         "Szablon w aplikacji różni się od oryginału: uruchom ./synchronizuj-szablon.sh")
+
+    def test_agent_dostaje_sciezke_szablonu_z_serwera(self):
+        p = serwer.prompt_zadania(serwer.Zlecenie(opis="Opis incydentu o odpowiedniej długości do testu."))
+        self.assertIn(str(serwer.SZABLON), p)
+        self.assertTrue(serwer.sciezka_ok(str(serwer.SZABLON)))       # Read dozwolony
+        def decyzja(cmd):
+            return type(asyncio.run(serwer.bramka("Bash", {"command": cmd}, None))).__name__
+        self.assertEqual(decyzja(f"cat {serwer.SZABLON}"), "PermissionResultAllow")
+        self.assertEqual(decyzja(f"cat {serwer.APP}/serwer.py"), "PermissionResultDeny")      # kod aplikacji nadal zamknięty
+        self.assertEqual(decyzja(f"cat {serwer.APP}/dane/aplikacja.db"), "PermissionResultDeny")
+
+
 class TestOchronaAgenta(unittest.TestCase):
     def test_agent_nie_siega_do_bazy_hasel(self):
         for sciezka in (APP / "dane" / "aplikacja.db", APP / ".venv" / "bin" / "python", APP / "dane"):
