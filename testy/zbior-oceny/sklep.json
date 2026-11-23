@@ -1,0 +1,17 @@
+{
+ "opis": "W sklepie internetowym (8 pracowników, jeden serwer Linux z Apache i PHP, baza MySQL na tym samym serwerze) administrator zauważył, że serwer jest bardzo wolny. Okazało się, że obciąża go nieznany proces xmrig mielący kryptowaluty. Analiza logów Apache pokazała, że 12 dni wcześniej do formularza wyszukiwania wysłano złośliwe zapytanie SQL injection, które dało atakującemu dostęp do bazy. Następnie w katalogu uploads/ pojawił się plik shell.php, przez który atakujący wykonywał polecenia na serwerze. Z pliku /etc/shadow skopiowano hasła, a atakujący zalogował się przez SSH na konto administratora (hasło było słabe, użyte też w panelu hostingu). Dodał wpis w crontab uruchamiający koparkę co 5 minut i wyczyścił historię poleceń w .bash_history. Baza klientów (e-maile, adresy dostawy, zahaszowane hasła) została wyeksportowana: w logach DNS widać dużą liczbę dziwnych zapytań do nieznanej domeny z długimi losowymi subdomenami. Kopii zapasowych nikt nie testował od roku.",
+ "oczekiwane": [
+  "T1190",
+  "T1505.003",
+  "T1003.008",
+  "T1021.004",
+  "T1053.003",
+  "T1496",
+  "T1070.003",
+  [
+   "T1048.003",
+   "T1071.004"
+  ]
+ ],
+ "uwaga": "wymyślony; zbiór strojeniowy, wynik zawyżony"
+}

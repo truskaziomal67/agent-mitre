@@ -126,6 +126,7 @@ Wybrane środki D3FEND dla zmapowanych technik (po taktykach obrony: Harden, Det
 - Raport powstał wyłącznie na podstawie opisu incydentu; nie jest analizą powłamaniową logów, dysków ani ruchu sieciowego, ani certyfikacyjnym audytem SZBI.
 - Mapowanie na ATT&CK, CAPEC, CWE, D3FEND i ocenę zgodności wykonał model językowy z użyciem publicznych baz; ID zweryfikowano w bazach, numery zabezpieczeń ISO wg listy roboczej. CAPEC i CWE opisują ogólne wzorce i słabości, a nie potwierdzoną przyczynę tego incydentu. Wynik wymaga weryfikacji przez audytora.
 - Wersje i daty pobrania baz: <linia z `baza_wiedzy.py --status-danych`>.
+- Bilans mapowania: narzędzie zwróciło <N> technik; potwierdzono <A> (<ID, ...>), odrzucono <B> (<ID, ...>), dopisano <C> (<ID, ...>).
 - Tryb analizy: <offline (opis nie opuścił komputera; rekomendacje AI nie były generowane, można je włączyć flagą --ai za zgodą użytkownika) albo z --ai (opis wysłany do API Anthropic za zgodą użytkownika)>.
 - Do potwierdzenia: <lista luk w wiedzy>.
 

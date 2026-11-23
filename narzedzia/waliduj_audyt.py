@@ -186,6 +186,32 @@ def waliduj(md):
         if len(r) >= 5 and r[4].lower() not in ("wysoka", "średnia", "niska"):
             w.blad(f"Sekcja 4: {r[1]} ma pewność „{r[4]}” (wysoka/średnia/niska).")
 
+    # 4b. Bilans mapowania (sekcja 15): liczby muszą zgadzać się z wymienionymi ID i z tabelą sekcji 4
+    m_b = re.search(r"Bilans mapowania:(.*)", s.get(15, ""))
+    if not m_b:
+        w.ostrzez("Sekcja 15: brak linii „Bilans mapowania: narzędzie zwróciło N technik; potwierdzono A (…), odrzucono B (…), dopisano C (…)”.")
+    elif "<" not in m_b.group(1):
+        wiersz = m_b.group(1)
+        mn = re.search(r"zwróciło\s+(\d+)", wiersz)
+        czesci = {k: re.search(rf"{k}\s+(\d+)\s*\(([^)]*)\)", wiersz) for k in ("potwierdzono", "odrzucono", "dopisano")}
+        if not mn or not all(czesci.values()):
+            w.blad("Sekcja 15: „Bilans mapowania” w innym formacie niż: zwróciło N technik; potwierdzono A (ID), odrzucono B (ID), dopisano C (ID).")
+        else:
+            idy = {k: re.findall(r"\bT\d{4}(?:\.\d{3})?\b", m.group(2)) for k, m in czesci.items()}
+            licz_b = {k: int(m.group(1)) for k, m in czesci.items()}
+            for k in czesci:
+                if licz_b[k] != len(idy[k]):
+                    w.blad(f"Sekcja 15: bilans mapowania: {k} {licz_b[k]}, a wymienionych ID jest {len(idy[k])}.")
+            n = int(mn.group(1))
+            if n != licz_b["potwierdzono"] + licz_b["odrzucono"]:
+                w.blad(f"Sekcja 15: bilans mapowania: narzędzie zwróciło {n}, a potwierdzono + odrzucono = "
+                       f"{licz_b['potwierdzono'] + licz_b['odrzucono']}.")
+            if set(idy["potwierdzono"]) & set(idy["odrzucono"]):
+                w.blad("Sekcja 15: bilans mapowania: ta sama technika jest jednocześnie potwierdzona i odrzucona.")
+            if set(idy["potwierdzono"]) | set(idy["dopisano"]) != set(t4):
+                w.blad("Sekcja 15: bilans mapowania: potwierdzone + dopisane technika nie są równe tabeli sekcji 4 "
+                       f"(bilans: {', '.join(sorted(set(idy['potwierdzono']) | set(idy['dopisano'])))}; tabela: {', '.join(sorted(set(t4)))}).")
+
     # 5. Istnienie identyfikatorów w bazach
     def sprawdz(typ, ids, etykieta):
         baza = z.get(typ)

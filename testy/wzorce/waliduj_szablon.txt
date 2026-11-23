@@ -97,6 +97,13 @@ BŁĄD: Znacznik szablonu nie został wypełniony: <...>
 BŁĄD: Znacznik szablonu nie został wypełniony: <...>
 BŁĄD: Znacznik szablonu nie został wypełniony: <...>
 BŁĄD: Znacznik szablonu nie został wypełniony: <linia z >
+BŁĄD: Znacznik szablonu nie został wypełniony: <N>
+BŁĄD: Znacznik szablonu nie został wypełniony: <A>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ID, ...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <B>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ID, ...>
+BŁĄD: Znacznik szablonu nie został wypełniony: <C>
+BŁĄD: Znacznik szablonu nie został wypełniony: <ID, ...>
 BŁĄD: Znacznik szablonu nie został wypełniony: <lista luk w wiedzy>
 BŁĄD: Znacznik szablonu nie został wypełniony: <pełny opis, jedno zdanie w punkcie>
 BŁĄD: Pole „Data audytu” nie ma formatu RRRR-MM-DD.
@@ -114,5 +121,5 @@ BŁĄD: Sekcja 6: aspekt R ma wartość „<tak / nie / brak danych / niepotwier
 BŁĄD: Sekcja 6: aspekt N ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
 OSTRZEŻENIE: Sekcja 12: 1 środków D3FEND (zalecane 6–12).
 
-Wynik: 114 błędów, 1 ostrzeżeń → NIE ZAPISUJ, popraw
+Wynik: 121 błędów, 1 ostrzeżeń → NIE ZAPISUJ, popraw
 [kod wyjścia 1]

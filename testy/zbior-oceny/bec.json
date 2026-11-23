@@ -1,0 +1,14 @@
+{
+ "opis": "W firmie logistycznej (ok. 120 pracowników, Microsoft 365, własny serwer WWW z panelem klienta) księgowa zgłosiła, że klient dostał fakturę z innym numerem konta. Analiza wykazała, że 3 tygodnie wcześniej atakujący przeprowadził password spraying na konta poczty w chmurze i przejął konto księgowej (brak MFA). Utworzył regułę skrzynki przekierowującą wiadomości ze słowem \"faktura\" na zewnętrzny adres oraz ukrywającą je w folderze RSS. Przez kilka tygodni czytał korespondencję, po czym wysłał do trzech klientów podmienione faktury z nowym numerem rachunku (jeden klient zapłacił 48 000 zł). Z konta księgowej wysłano też wiadomości phishingowe z linkiem do fałszywej strony logowania do kolegów z firmy. W logach widać logowania z obcych adresów IP w nocy. Dane klientów (imiona, nazwiska, adresy, NIP) znajdowały się w przejrzanych wiadomościach.",
+ "oczekiwane": [
+  "T1078.004",
+  "T1566.002",
+  "T1114.002",
+  "T1110.003",
+  "T1114.003",
+  "T1564.008",
+  "T1534",
+  "T1657"
+ ],
+ "uwaga": "wymyślony; zbiór strojeniowy, wynik zawyżony"
+}

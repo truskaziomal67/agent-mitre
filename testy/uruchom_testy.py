@@ -80,7 +80,23 @@ def test_walidator_reguly():
         w = v.waliduj(md)
         return any(f"technika {tid_w_5} nie występuje" in o for o in w.ostrz)
 
+    linia_szablon = "narzędzie zwróciło <N> technik; potwierdzono <A> (<ID, ...>), odrzucono <B> (<ID, ...>), dopisano <C> (<ID, ...>)."
+
+    def bledy_bilansu(linia):
+        md = szablon.replace("| <taktyka> | <Txxxx> | <nazwa> | <cytat> | <wysoka/średnia/niska> |",
+                             "| initial-access | T1566.001 | Spearphishing Attachment | cytat | wysoka |", 1)
+        md = md.replace(linia_szablon, linia, 1)
+        return [b for b in v.waliduj(md).bledy if "bilans mapowania" in b.lower() or "Bilans mapowania" in b]
+
     problemy = []
+    dobry = "narzędzie zwróciło 3 technik; potwierdzono 1 (T1566.001), odrzucono 2 (T1003.002, T1674), dopisano 0 (brak)."
+    if bledy_bilansu(dobry):
+        problemy.append("poprawny bilans mapowania nie powinien dawać błędu")
+    for nazwa, zly in (("liczba ID", dobry.replace("odrzucono 2", "odrzucono 3")),
+                       ("suma", dobry.replace("zwróciło 3", "zwróciło 4")),
+                       ("tabela sekcji 4", dobry.replace("potwierdzono 1 (T1566.001)", "potwierdzono 1 (T1113)"))):
+        if not bledy_bilansu(zly):
+            problemy.append(f"bilans mapowania: niezgodność ({nazwa}) powinna dawać błąd")
     for ok in ("tak", "nie", "brak danych", "niepotwierdzone", "tak (niepotwierdzone: wg sprzedawcy)"):
         if blad_p(ok):
             problemy.append(f"sekcja 6: „{ok}” powinno być dozwolone")
@@ -92,6 +108,19 @@ def test_walidator_reguly():
     if not ostrz_t("T1567"):
         problemy.append("T1567 (spoza sekcji 4) powinna dawać ostrzeżenie")
     return None if not problemy else "; ".join(problemy)
+
+
+def test_ocena_agenta():
+    """Logika oceny trafności (testy/ocena_agenta.py): dokładne, częściowe (nadrzędna), alternatywy, brak, nadmiar."""
+    sys.path.insert(0, str(KAT / "testy"))
+    import ocena_agenta as o
+    wyn = o.ocen(["T1190", ["T1048.003", "T1071.004"], "T1070.003", "T1496"], ["T1190", "T1048", "T1071.004", "T1005"])
+    # T1190 dokładnie; T1071.004 (alternatywa) dokładnie; T1070.003 brak; T1496 brak; T1048 niewykorzystana (nadmiar razem z T1005)
+    oczek = (["T1190", "T1071.004"], [], ["T1070.003", "T1496"], ["T1005", "T1048"])
+    wyn2 = o.ocen(["T1048.003", "T1496"], ["T1048"])
+    oczek2 = ([], ["T1048.003 (jest T1048)"], ["T1496"], [])
+    ok = wyn == oczek and wyn2 == oczek2
+    return None if ok else f"ocen(): {wyn} / {wyn2}"
 
 
 def main():
@@ -125,6 +154,12 @@ def main():
     else:
         bledy += 1
         print("RÓŻNICA   pdf_z_szablonu:", wynik_pdf)
+    wynik_o = test_ocena_agenta()
+    if wynik_o is None:
+        print("OK        ocena_agenta")
+    else:
+        bledy += 1
+        print("RÓŻNICA   ocena_agenta:", wynik_o)
     wynik_w = test_walidator_reguly()
     if wynik_w is None:
         print("OK        walidator_reguly")
