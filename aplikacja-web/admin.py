@@ -10,6 +10,8 @@
   ./admin.sh przypadki             # lista przypadków we wspólnej bibliotece
   ./admin.sh przypadek-usun <nr>   # usunięcie przypadku (tylko twórca; administratorzy w aplikacji nie mogą usuwać)
   ./admin.sh eksportuj             # przypadki do ../testy/zbior-oceny/biblioteka-*.json (zbiór oceny, poza gitem)
+  ./admin.sh eksport-biblioteki <plik.json>   # cała biblioteka do pliku (wymiana z innymi instalacjami)
+  ./admin.sh import-biblioteki <plik.json>    # wczytanie biblioteki z pliku (z pełną walidacją i blokadą danych wrażliwych)
 """
 import getpass
 import sys
@@ -89,6 +91,24 @@ def main(argv):
                     {"opis": p["opis"], "oczekiwane": [t["id"] for t in p["techniki"]], "uwaga": f"biblioteka #{p['id']} (zanonimizowany, zatwierdzony przez {p['autor']})"},
                     ensure_ascii=False, indent=1), encoding="utf-8")
                 print(f"zapisano biblioteka-{p['id']}.json")
+        elif kmd == "eksport-biblioteki" and arg:
+            import json
+            dane = przypadki.eksportuj()
+            Path(arg).write_text(json.dumps(dane, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"Zapisano {len(dane['przypadki'])} przypadków do {arg}. Plik zawiera opisy z biblioteki: przekaż go tylko zaufanym osobom.")
+        elif kmd == "import-biblioteki" and arg:
+            import json
+            if input("Czy wczytywane opisy są ZANONIMIZOWANE i pochodzą od zaufanej osoby? Wpisz TAK: ") != "TAK":
+                print("Anulowano.")
+                return 0
+            try:
+                dane = json.loads(Path(arg).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                raise baza.BladAplikacji(f"Nie można odczytać pliku: {e}")
+            w = przypadki.importuj(dane)
+            print(f"Dodano: {w['dodane']}, pominięto duplikaty: {w['duplikaty']}, odrzucono: {len(w['odrzucone'])}")
+            for tytul, powod in w["odrzucone"]:
+                print(f"  - „{tytul}”: {powod}")
         else:
             print(__doc__)
             return 2

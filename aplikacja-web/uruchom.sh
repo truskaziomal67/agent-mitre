@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Uruchamia lokalną aplikację agenta mitre (tylko 127.0.0.1). Konta: ./admin.sh dodaj <login>
+# Uruchamia lokalną aplikację agenta mitre (tylko 127.0.0.1). Pierwsza instalacja: ./instaluj.sh. Konta: ./admin.sh dodaj <login>
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-[ -d .venv ] || { python3 -m venv .venv && .venv/bin/pip install -q fastapi "uvicorn[standard]" claude-agent-sdk; }
+[ -x .venv/bin/python ] || { echo "Brak środowiska .venv. Najpierw uruchom ./instaluj.sh"; exit 1; }
 exec .venv/bin/python serwer.py

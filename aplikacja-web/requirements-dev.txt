@@ -1,0 +1,3 @@
+-r requirements.txt
+# tylko do testów (fastapi.testclient)
+httpx==0.28.1

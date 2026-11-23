@@ -5,7 +5,7 @@ Dla każdego przypadku w bibliotece udajemy, że go nie ma (leave-one-out): szuk
 czy ich zatwierdzone techniki pokrywają techniki tego przypadku. Bez wyłączenia przypadek znajdowałby sam siebie i wynik byłby
 fałszywie doskonały.
 
-Użycie (z katalogu `koło cyber`):
+Użycie (z katalogu głównego repozytorium):
   python3 -I testy/ocena_biblioteki.py                 # pokrycie i trafność samych podpowiedzi z biblioteki
   python3 -I testy/ocena_biblioteki.py --z-narzedziem  # dodatkowo: samo narzędzie offline i narzędzie + biblioteka (ok. 30 s na przypadek)
 Baza: aplikacja-web/dane/aplikacja.db (zmienna MITRE_BAZA ją zastępuje). Odczyt tylko do pomiaru.

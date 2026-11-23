@@ -1,0 +1,8 @@
+# Co NIE trafia do paczki dla testera (git archive). Paczkę buduje ./zbuduj-paczke.sh
+audtyt/ export-ignore
+srodowisko-demo/ export-ignore
+narzedzia-pomocnicze/ export-ignore
+prompty/ export-ignore
+dist/ export-ignore
+agenty/agent-mitre-lata.md export-ignore
+agenty/agent-ogolny-ai.md export-ignore

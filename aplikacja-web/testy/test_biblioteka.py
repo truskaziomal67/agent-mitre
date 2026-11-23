@@ -199,6 +199,45 @@ class TestPodobne(Podstawa):
         self.assertIn("wpisz „brak”", p2)
 
 
+class TestWymianaMiedzyInstalacjami(Podstawa):
+    def test_eksport_i_import_w_czystej_bazie(self):
+        self.dodaj(tytul="Phishing z fakturą", opis=OPIS_PHISHING, techniki=("T1566.001", "T1204.002"))
+        self.dodaj(self.a2, "Ransomware przez VPN", OPIS_VPN, ("T1110.003", "T1486"))
+        dane = przypadki.eksportuj()
+        self.assertEqual(dane["format"], przypadki.FORMAT_EKSPORTU)
+        self.assertEqual(len(dane["przypadki"]), 2)
+        czysta_baza()
+        baza.dodaj_admina("admin1", HASLO)
+        w = przypadki.importuj(dane)
+        self.assertEqual((w["dodane"], w["duplikaty"], w["odrzucone"]), (2, 0, []))
+        lista = przypadki.lista(z_opisem=True)
+        self.assertEqual({p["tytul"] for p in lista}, {"Phishing z fakturą", "Ransomware przez VPN"})
+        self.assertTrue(all(p["autor"].startswith("import/") for p in lista))     # wiadomo, że to import, i od kogo
+        self.assertEqual(przypadki.importuj(dane)["duplikaty"], 2)                 # drugi import niczego nie dubluje
+        self.assertEqual(len(przypadki.lista()), 2)
+
+    def test_import_przechodzi_ta_sama_walidacje(self):
+        zly = {"format": przypadki.FORMAT_EKSPORTU, "przypadki": [
+            {"tytul": "Z numerem PESEL", "opis": OPIS_PHISHING + " PESEL 44051401359", "techniki": ["T1566.001"]},
+            {"tytul": "Zła technika", "opis": OPIS_PHISHING, "techniki": ["T9999"]},
+            {"tytul": "ok", "opis": OPIS_PHISHING, "techniki": ["T1566.001"]},
+            "to nie obiekt",
+            {"tytul": "Dobry przypadek", "opis": OPIS_VPN, "techniki": ["T1110.003"], "autor": "x/../y"}]}
+        w = przypadki.importuj(zly)
+        self.assertEqual(w["dodane"], 1)
+        self.assertEqual(len(w["odrzucone"]), 4)
+        powody = " ".join(p for _, p in w["odrzucone"])
+        self.assertIn("PESEL", powody)
+        self.assertIn("T9999", powody)
+        self.assertNotIn("44051401359", powody)
+        self.assertEqual(przypadki.lista()[0]["autor"], "import/x.y")             # autor oczyszczony ze znaków specjalnych i "..".
+
+    def test_zly_format_pliku(self):
+        for zle in (None, [], {"format": "inny", "przypadki": []}, {"format": przypadki.FORMAT_EKSPORTU, "przypadki": "nie lista"}):
+            with self.assertRaises(przypadki.BladPrzypadku):
+                przypadki.importuj(zle)
+
+
 class TestPomiarBiblioteki(Podstawa):
     def test_leave_one_out_nie_pozwala_znalezc_siebie(self):
         sys.path.insert(0, str(APP.parent / "testy"))

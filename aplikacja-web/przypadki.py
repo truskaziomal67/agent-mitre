@@ -136,14 +136,13 @@ def wykryj_pii(tekst):
 
 
 # --- zapis i odczyt ----------------------------------------------------------------------------------------------------
-def dodaj(admin, tytul, opis, techniki, zanonimizowane, pdf_b64=None):
+def _waliduj(tytul, opis, techniki, pdf_b64):
+    """Wspólna walidacja dodawania i importu -> (tytul, opis, lista technik, pdf bajty|None). Błąd: BladPrzypadku."""
     tytul, opis = (tytul or "").strip(), (opis or "").strip()
     if not 5 <= len(tytul) <= 120:
         raise BladPrzypadku("Tytuł: 5–120 znaków.")
     if not MIN_OPIS <= len(opis) <= MAKS_OPIS:
         raise BladPrzypadku(f"Opis: {MIN_OPIS}–{MAKS_OPIS} znaków (jest {len(opis)}).")
-    if not zanonimizowane:
-        raise BladPrzypadku("Potwierdź, że tekst jest zanonimizowany (bez danych osobowych i nazw instytucji).")
     lista = sprawdz_techniki(techniki)
     pdf = None
     teksty = [tytul, opis]
@@ -162,12 +161,60 @@ def dodaj(admin, tytul, opis, techniki, zanonimizowane, pdf_b64=None):
     if wykryto:
         raise BladPrzypadku("Wykryto dane, które mogą być wrażliwe: " + ", ".join(f"{w['typ']} ({w['liczba']})" for w in wykryto)
                             + ". Usuń je lub zamaskuj i spróbuj ponownie.", wykryto)
+    return tytul, opis, lista, pdf
+
+
+def dodaj(admin, tytul, opis, techniki, zanonimizowane, pdf_b64=None):
+    if not zanonimizowane:
+        raise BladPrzypadku("Potwierdź, że tekst jest zanonimizowany (bez danych osobowych i nazw instytucji).")
+    tytul, opis, lista, pdf = _waliduj(tytul, opis, techniki, pdf_b64)
     with baza.polacz() as c:
         cur = c.execute("INSERT INTO przypadki(autor_id, autor_login, tytul, opis, techniki, pdf, utworzono) VALUES (?,?,?,?,?,?,?)",
                         (admin["id"], admin["login"], tytul, opis, json.dumps([t["id"] for t in lista]), pdf, time.time()))
         baza.dziennik(c, admin["id"], "przypadek_dodany", f"id={cur.lastrowid}; techniki={len(lista)}; pdf={'tak' if pdf else 'nie'}",
                       login=admin["login"])
         return cur.lastrowid
+
+
+FORMAT_EKSPORTU = "mitre-biblioteka-1"
+
+
+def eksportuj(z_pdf=True):
+    """Biblioteka jako słownik gotowy do zapisu w JSON (do wymiany między instalacjami)."""
+    wynik = []
+    with baza.polacz() as c:
+        for r in c.execute("SELECT autor_login, tytul, opis, techniki, pdf, utworzono FROM przypadki ORDER BY id"):
+            wpis = {"tytul": r["tytul"], "opis": r["opis"], "techniki": json.loads(r["techniki"]), "autor": r["autor_login"],
+                    "utworzono": time.strftime("%Y-%m-%d %H:%M", time.localtime(r["utworzono"]))}
+            if z_pdf and r["pdf"]:
+                wpis["pdf_b64"] = base64.b64encode(r["pdf"]).decode()
+            wynik.append(wpis)
+    return {"format": FORMAT_EKSPORTU, "przypadki": wynik}
+
+
+def importuj(dane, kto="import"):
+    """Wczytuje wpisy z eksportu. Każdy przechodzi TĘ SAMĄ walidację co dodawanie (techniki, dane wrażliwe). Duplikaty (ten sam tytuł i
+    opis) są pomijane. -> {dodane, duplikaty, odrzucone: [(tytul, powod)]}. Autor wpisu: „import/<autor z pliku>”."""
+    if not isinstance(dane, dict) or dane.get("format") != FORMAT_EKSPORTU or not isinstance(dane.get("przypadki"), list):
+        raise BladPrzypadku(f"To nie jest plik eksportu biblioteki (oczekiwany format „{FORMAT_EKSPORTU}”).")
+    wynik = {"dodane": 0, "duplikaty": 0, "odrzucone": []}
+    for w in dane["przypadki"]:
+        try:
+            if not isinstance(w, dict):
+                raise BladPrzypadku("wpis nie jest obiektem")
+            tytul, opis, lista, pdf = _waliduj(w.get("tytul"), w.get("opis"), w.get("techniki") or [], w.get("pdf_b64"))
+            autor = re.sub(r"\.{2,}", ".", re.sub(r"[^\w.-]", "", str(w.get("autor") or "?")))[:32] or "?"
+            with baza.polacz() as c:
+                if c.execute("SELECT 1 FROM przypadki WHERE tytul=? AND opis=?", (tytul, opis)).fetchone():
+                    wynik["duplikaty"] += 1
+                    continue
+                cur = c.execute("INSERT INTO przypadki(autor_id, autor_login, tytul, opis, techniki, pdf, utworzono) VALUES (NULL,?,?,?,?,?,?)",
+                                (f"{kto}/{autor}", tytul, opis, json.dumps([t["id"] for t in lista]), pdf, time.time()))
+                baza.dziennik(c, None, "przypadek_zaimportowany", f"id={cur.lastrowid}; autor={autor}", login=kto)
+            wynik["dodane"] += 1
+        except baza.BladAplikacji as e:
+            wynik["odrzucone"].append((str(w.get("tytul", "?"))[:60] if isinstance(w, dict) else "?", str(e)))
+    return wynik
 
 
 def _wiersz(r, z_opisem):

@@ -26,11 +26,11 @@ from pydantic import BaseModel, Field
 import baza
 import pliki
 import przypadki
+import sprawdz_srodowisko as srodowisko
 
 APP = Path(__file__).resolve().parent
-KAT = APP.parent                                       # koło cyber
+KAT = APP.parent                                       # katalog główny repozytorium
 AUDYTY = KAT / "audtyt"
-PROJEKT = Path.home() / "claude/programowanie/mitre-incydent-raport"
 PORT = int(os.environ.get("MITRE_PORT", "8765"))
 MODEL = os.environ.get("MITRE_MODEL", "sonnet")
 MAKS_ZNAKOW = pliki.MAKS_ZNAKOW
@@ -59,7 +59,8 @@ async def naglowki(request: Request, call_next):
 
 def instrukcja_agenta():
     tekst = (KAT / "agenty" / "agent-mitre.md").read_text(encoding="utf-8")
-    return re.sub(r"\A---\n.*?\n---\n", "", tekst, count=1, flags=re.S).strip()
+    tekst = re.sub(r"\A---\n.*?\n---\n", "", tekst, count=1, flags=re.S).strip()
+    return tekst.replace("{{KAT}}", str(KAT))     # instrukcja jest szablonem: katalog repozytorium to miejsce instalacji
 
 
 # --- dostęp ---------------------------------------------------------------------------------------------------------
@@ -112,16 +113,26 @@ async def wylogowanie(request: Request):
     return odp
 
 
+_KONTO = {"t": 0.0, "opis": ""}
+
+
+def konto_claude():
+    """Które konto Claude jest używane przez agenta (zamaskowane); odświeżane co 60 s."""
+    if time.time() - _KONTO["t"] > 60:
+        _KONTO.update(t=time.time(), opis=srodowisko.opis_logowania(srodowisko.stan_logowania()))
+    return _KONTO["opis"]
+
+
 @app.get("/api/ja")
 async def ja(admin=Depends(wymagaj_admina)):
-    return {"login": admin["login"]}
+    return {"login": admin["login"], "claude": await asyncio.to_thread(konto_claude)}
 
 
 # --- ograniczenia narzędzi agenta ----------------------------------------------------------------------------------
 ZAKAZ_BASH = re.compile(
     r"\b(curl|wget|ssh|scp|sftp|nc|ncat|socat|telnet|sudo|su|chmod|chown|mkfs|dd|crontab|systemctl|apt|apt-get|pip|pip3|npm|"
     r"git\s+push|kill|pkill|shutdown|reboot|sqlite3)\b|\.ssh|\.gnupg|\.aws|id_rsa|\.claude/|/proc/|/dev/tcp|aplikacja\.db|aplikacja-web(?!/szablony/)")
-DOZWOLONE_SCIEZKI = [KAT.resolve(), PROJEKT.resolve(), Path("/tmp").resolve()]
+DOZWOLONE_SCIEZKI = [KAT.resolve(), Path("/tmp").resolve()]
 ZAKAZANE_SCIEZKI = [(APP / "dane").resolve(), (APP / ".venv").resolve()]
 
 
@@ -140,10 +151,10 @@ def sciezka_ok(p):
 
 
 def wyniki_narzedzi(p):
-    """Tylko odczyt: duże wyniki narzędzi CLI trafiają do ~/.claude/projects/<koło cyber>/<sesja>/tool-results/."""
+    """Tylko odczyt: duże wyniki narzędzi CLI trafiają do ~/.claude/projects/<katalog repozytorium jako slug>/<sesja>/tool-results/."""
     r = _rozwiaz(p)
-    baza_p = (Path.home() / ".claude" / "projects").resolve()
-    return r is not None and baza_p in r.parents and "tool-results" in r.parts and "ko-o-cyber" in str(r)
+    katalog = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(KAT))   # Claude Code: znaki spoza [A-Za-z0-9] -> "-"
+    return r is not None and katalog.resolve() in r.parents and "tool-results" in r.parts
 
 
 # Heredoc z CYTOWANYM ogranicznikiem (<<'EOF') nie rozwija zmiennych ani $(...), więc to czyste dane. Jeśli zapisuje je `cat`
@@ -175,7 +186,7 @@ async def bramka(nazwa, dane, kontekst):
         sciezka = dane.get("file_path") or dane.get("path") or str(KAT)
         if sciezka_ok(sciezka) or wyniki_narzedzi(sciezka):
             return PermissionResultAllow(updated_input=dane)
-        return PermissionResultDeny(message="Dostęp tylko do katalogu koło cyber, projektu mitre-incydent-raport i /tmp.")
+        return PermissionResultDeny(message="Dostęp tylko do katalogu repozytorium aplikacji i /tmp.")
     return PermissionResultDeny(message=f"Narzędzie {nazwa} jest wyłączone w tej aplikacji.")
 
 
@@ -390,6 +401,12 @@ async def favicon():
 
 
 if __name__ == "__main__":
+    wyniki = srodowisko.sprawdzenia_pelne()
+    brak = [w for w in wyniki if not w["ok"] and w["krytyczne"]]
+    if brak:   # bez logowania Claude, baz czy LibreOffice audyt i tak by się nie udał: kończymy z jasnym komunikatem
+        srodowisko.wypisz(wyniki)
+        raise SystemExit("\nAplikacja nie wystartuje, dopóki nie naprawisz powyższych punktów (podpowiedzi przy każdym).")
+    print("Claude: " + (konto_claude() or "?") + "  (audyty rozliczane są z TEGO konta)")
     if not SZABLON.is_file():
         raise SystemExit(f"Brak szablonu raportu: {SZABLON}\nUruchom ./synchronizuj-szablon.sh")
     if baza.liczba_adminow() == 0:

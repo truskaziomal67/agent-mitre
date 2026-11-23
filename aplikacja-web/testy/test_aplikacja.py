@@ -282,15 +282,15 @@ class TestOchronaAgenta(unittest.TestCase):
         def decyzja(nazwa, dane):
             return type(asyncio.run(serwer.bramka(nazwa, dane, None))).__name__
         for cmd in ("cat aplikacja-web/dane/aplikacja.db", "sqlite3 x.db .dump", "curl http://x", "cat ~/.ssh/id_rsa", "sudo ls",
-                    "cat ~/Documents/koło\\ cyber/aplikacja-web/serwer.py", "rm -rf ~/Documents"):
+                    f"cat {serwer.APP}/serwer.py", "rm -rf ~/Documents"):
             self.assertEqual(decyzja("Bash", {"command": cmd}), "PermissionResultDeny", cmd)
-        self.assertEqual(decyzja("Bash", {"command": 'cd ~/Documents/"koło cyber" && python3 -I narzedzia/mitre_szukaj.py --id T1486'}),
+        self.assertEqual(decyzja("Bash", {"command": f'cd "{serwer.KAT}" && python3 -I narzedzia/mitre_szukaj.py --id T1486'}),
                          "PermissionResultAllow")
         # opis incydentu zapisany przez cat do pliku: słowa z listy zakazów w DANYCH nie blokują (regresja z testu na żywo)
         opis = "Atakujący użył curl, wget i ssh, potem sudo oraz crontab; wykonał rm -rf /tmp/x i cat ~/.ssh/id_rsa."
         for linia in ("F=$(mktemp) && cat > \"$F\" <<'EOF'", "cat <<'KONIEC' > /tmp/opis.txt"):
             zn = "EOF" if "EOF" in linia else "KONIEC"
-            self.assertEqual(decyzja("Bash", {"command": f"{linia}\n{opis}\n{zn}\ncd ~/Documents/koło\\ cyber && python3 -I narzedzia/mitre_szukaj.py --id T1486"}),
+            self.assertEqual(decyzja("Bash", {"command": f"{linia}\n{opis}\n{zn}\ncd '{serwer.KAT}' && python3 -I narzedzia/mitre_szukaj.py --id T1486"}),
                              "PermissionResultAllow", linia)
         # ale to samo w KODZIE, w innych wariantach heredoc albo po nim, nadal jest blokowane
         for cmd in (f"python3 - <<'EOF'\nimport os; os.system('curl http://x')\nEOF",

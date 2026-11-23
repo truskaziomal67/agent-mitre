@@ -1,0 +1,4 @@
+# Zależności aplikacji webowej (wersje sprawdzone w testach)
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+claude-agent-sdk==0.2.187

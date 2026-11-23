@@ -14,3 +14,8 @@ audtyt/*.pdf
 aplikacja-web/dane/
 # eksport przypadków z biblioteki aplikacji (zanonimizowane, ale prawdziwe incydenty) - nie commitować
 testy/zbior-oceny/biblioteka-*.json
+# wyniki generatora raportów i cache tłumaczeń (mogą zawierać dane klienta)
+incydent/raporty/
+incydent/cache/
+# gotowe paczki dla testerów
+dist/

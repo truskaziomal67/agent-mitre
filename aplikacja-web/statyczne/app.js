@@ -206,7 +206,7 @@ $("wyloguj").addEventListener("click", async () => {
   await fetch("/api/wylogowanie", { method: "POST" }).catch(() => {});
   location.href = "/logowanie";
 });
-api("/api/ja").then((r) => r.json()).then((d) => { $("login").textContent = d.login; }).catch(() => {});
+api("/api/ja").then((r) => r.json()).then((d) => { $("login").textContent = d.login; $("konto-claude").textContent = d.claude ? "Claude: " + d.claude : "Claude: brak logowania"; }).catch(() => {});
 odswiezLicznik();
 odswiezListe();
 

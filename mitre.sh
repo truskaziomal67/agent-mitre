@@ -36,7 +36,7 @@ fi
 
 if [[ "$TRYB" == szukaj ]]; then
   # wyszukiwanie po opisie robi mitre-incydent-raport (BM25 + słownik PL->EN); mitre_szukaj.py ma tylko --id, --taktyka, --zapisz-pdf
-  exec "$HOME/claude/programowanie/mitre-incydent-raport/incydent.sh" -n 10 "$OPIS"
+  exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/incydent/incydent.sh" -n 10 "$OPIS"
 fi
 
 command -v claude >/dev/null || { echo "Brak polecenia 'claude' w PATH." >&2; exit 1; }

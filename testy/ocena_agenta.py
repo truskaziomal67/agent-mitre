@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ocena trafności mapowania ATT&CK na zbiorze opisów (testy/zbior-oceny/*.json: opis + oczekiwane techniki).
 
-Użycie (z katalogu `koło cyber`):
+Użycie (z katalogu głównego repozytorium):
   python3 -I testy/ocena_agenta.py --narzedzie              # samo narzędzie offline (bez agenta i bez --ai)
   python3 -I testy/ocena_agenta.py --pdf bec audtyt/X.pdf   # techniki z sekcji 4 gotowego audytu agenta vs oczekiwane
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 KAT = Path(__file__).resolve().parent.parent
 ZBIOR = KAT / "testy" / "zbior-oceny"
-INCYDENT = Path.home() / "claude/programowanie/mitre-incydent-raport/incydent.sh"
+INCYDENT = KAT / "incydent" / "incydent.sh"
 RE_T = re.compile(r"\bT\d{4}(?:\.\d{3})?\b")
 
 
