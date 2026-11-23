@@ -61,6 +61,39 @@ def test_pdf():
     return None if ok else f"PDF: stron {strony}, brak oczekiwanych nagłówków"
 
 
+def test_walidator_reguly():
+    """Reguły walidatora: wartości sekcji 6 oraz technika nadrzędna podtechniki z sekcji 4 (na bazie szablonu)."""
+    if not all((KAT / "dane" / f).exists() for f in ("enterprise-attack.json", "capec.xml")):
+        return "POMINIĘTO (brak dane/enterprise-attack.json, dane/capec.xml)"
+    sys.path.insert(0, str(KAT / "narzedzia"))
+    import waliduj_audyt as v
+    szablon = (KAT / "szablony" / "audyt-iso27001-szablon.md").read_text(encoding="utf-8")
+    pole = "<tak / nie / brak danych / niepotwierdzone>"
+
+    def blad_p(wartosc):
+        w = v.waliduj(szablon.replace(pole, wartosc, 1))
+        return any("Sekcja 6: aspekt P" in b for b in w.bledy)
+
+    def ostrz_t(tid_w_5):
+        md = szablon.replace("| <taktyka> | <Txxxx> |", "| initial-access | T1566.001 |", 1)
+        md = md.replace("| <Txxxx> | <CAPEC-nnn", f"| {tid_w_5} | <CAPEC-nnn", 1)
+        w = v.waliduj(md)
+        return any(f"technika {tid_w_5} nie występuje" in o for o in w.ostrz)
+
+    problemy = []
+    for ok in ("tak", "nie", "brak danych", "niepotwierdzone", "tak (niepotwierdzone: wg sprzedawcy)"):
+        if blad_p(ok):
+            problemy.append(f"sekcja 6: „{ok}” powinno być dozwolone")
+    for zle in ("może", "do potwierdzenia", "tak, bo tak"):
+        if not blad_p(zle):
+            problemy.append(f"sekcja 6: „{zle}” powinno być błędem")
+    if ostrz_t("T1566"):
+        problemy.append("T1566 (nadrzędna T1566.001 z sekcji 4) nie powinna dawać ostrzeżenia")
+    if not ostrz_t("T1567"):
+        problemy.append("T1567 (spoza sekcji 4) powinna dawać ostrzeżenie")
+    return None if not problemy else "; ".join(problemy)
+
+
 def main():
     aktualizuj = "--aktualizuj" in sys.argv
     WZORCE.mkdir(exist_ok=True)
@@ -92,6 +125,15 @@ def main():
     else:
         bledy += 1
         print("RÓŻNICA   pdf_z_szablonu:", wynik_pdf)
+    wynik_w = test_walidator_reguly()
+    if wynik_w is None:
+        print("OK        walidator_reguly")
+    elif wynik_w.startswith("POMINIĘTO"):
+        print(wynik_w)
+        pomin += 1
+    else:
+        bledy += 1
+        print("RÓŻNICA   walidator_reguly:", wynik_w)
     print(f"\nRazem: błędów {bledy}, pominiętych {pomin}")
     return 1 if bledy else 0
 

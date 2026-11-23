@@ -28,22 +28,22 @@ BŁĄD: Znacznik szablonu nie został wypełniony: <CAPEC-nnn Nazwa>
 BŁĄD: Znacznik szablonu nie został wypełniony: <poziom>
 BŁĄD: Znacznik szablonu nie został wypełniony: <CWE-nnn Nazwa>
 BŁĄD: Znacznik szablonu nie został wypełniony: <słabości procesowych/konfiguracyjnych>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
-BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych>
+BŁĄD: Znacznik szablonu nie został wypełniony: <tak / nie / brak danych / niepotwierdzone>
 BŁĄD: Znacznik szablonu nie został wypełniony: <cytat lub uzasadnienie>
 BŁĄD: Znacznik szablonu nie został wypełniony: <U?, Txxxx>
 BŁĄD: Znacznik szablonu nie został wypełniony: <co stwierdzono, z cytatem z opisu>
@@ -106,12 +106,12 @@ BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Niezgodności mniejsze”.
 BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Uwagi”.
 BŁĄD: Sekcja 1: brak liczbowego wskaźnika „Techniki ATT&CK zmapowane”.
 BŁĄD: Sekcja 4: <Txxxx> ma pewność „<wysoka/średnia/niska>” (wysoka/średnia/niska).
-BŁĄD: Sekcja 6: aspekt P ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
-BŁĄD: Sekcja 6: aspekt I ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
-BŁĄD: Sekcja 6: aspekt D ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
-BŁĄD: Sekcja 6: aspekt A ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
-BŁĄD: Sekcja 6: aspekt R ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
-BŁĄD: Sekcja 6: aspekt N ma wartość „<tak / nie / brak danych>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt P ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt I ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt D ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt A ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt R ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
+BŁĄD: Sekcja 6: aspekt N ma wartość „<tak / nie / brak danych / niepotwierdzone>” (tak/nie/brak danych/niepotwierdzone, zastrzeżenie w nawiasie).
 OSTRZEŻENIE: Sekcja 12: 1 środków D3FEND (zalecane 6–12).
 
 Wynik: 114 błędów, 1 ostrzeżeń → NIE ZAPISUJ, popraw

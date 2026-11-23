@@ -60,12 +60,12 @@ Podatności (CVE): <jeśli opis wymienia CVE lub konkretne oprogramowanie, tabel
 ## 6. Aspekty bezpieczeństwa informacji
 | Aspekt | Kod | Naruszony | Dowód w opisie | Powiązane ustalenia i techniki |
 |---|---|---|---|---|
-| Poufność | P | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
-| Integralność | I | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
-| Dostępność | D | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
-| Autentyczność | A | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
-| Rozliczalność | R | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
-| Niezawodność | N | <tak / nie / brak danych> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Poufność | P | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Integralność | I | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Dostępność | D | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Autentyczność | A | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Rozliczalność | R | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
+| Niezawodność | N | <tak / nie / brak danych / niepotwierdzone> | <cytat lub uzasadnienie> | <U?, Txxxx> |
 
 ## 7. Ustalenia audytowe
 | Nr | Ustalenie i dowód | Wymaganie ISO 27001 | Klasyfikacja | Techniki | Aspekty | Ryzyko |
