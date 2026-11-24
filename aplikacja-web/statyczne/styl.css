@@ -239,3 +239,78 @@ details.bez-ramki > summary { padding-left: 0; }
 .okno-pasek strong { word-break: break-word; }
 .okno-tresc { padding: 16px 18px 20px; overflow: auto; max-height: calc(90vh - 64px); }
 .okno-duze iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* --- logo (tarcza z infułą; kolory z akcentu motywu) --- */
+.logo { flex: none; display: block; }
+.logo-tarcza { fill: var(--akcent); }
+.logo-infula { fill: var(--karta); }
+.logo-szew { fill: none; stroke: var(--akcent); stroke-width: 6; stroke-linecap: butt; }
+.logo-krzyz { fill: none; stroke: var(--karta); stroke-width: 1.5; stroke-linecap: butt; }
+.logo-pas { fill: none; stroke: var(--karta); stroke-width: 4; stroke-linecap: butt; }
+.logo-pas2 { opacity: .7; }
+.logo-pasek { width: 56px; height: 56px; align-self: center; }
+.logo-duze { width: 72px; height: 72px; margin: 0 auto 12px; }
+.marka { align-items: center; }
+.logowanie-karta h1 { text-align: center; }
+.logowanie-tytul { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.logowanie-tytul h1 { margin: 0; text-align: left; }
+.logo-duze { width: 72px; height: 72px; margin: 0; }
+
+/* --- pasek: marka, przyciski widoków i konto w jednym rzędzie (ekrany >= 1100 px) --- */
+@media (min-width: 1100px) {
+  .pasek-wnetrze { max-width: 1480px; flex-wrap: nowrap; justify-content: flex-start; }
+  .marka { flex-wrap: nowrap; white-space: nowrap; }
+  .nawigacja { flex: none; }
+  .uzytkownik { margin-left: auto; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+  .uzytkownik .plakietka { min-width: 0; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+}
+
+/* =====  Odświeżony nagłówek (tożsamość z logo, nawigacja z podkreśleniem, menu konta)  ===== */
+.pasek { position: sticky; top: 0; z-index: 20; border-top: 4px solid var(--akcent); box-shadow: 0 1px 0 var(--linia), 0 4px 14px color-mix(in srgb, var(--akcent) 7%, transparent); }
+.pasek-wnetrze { padding-top: 10px; padding-bottom: 10px; }
+.marka-tekst h1 { line-height: 1.15; }
+.podtytul { margin: 2px 0 0; color: var(--przy); font-size: .82rem; line-height: 1.3; }
+.ikona { flex: none; }
+
+.nawigacja { padding: 0; background: transparent; border: 0; gap: 2px; align-self: stretch; align-items: stretch; }
+.nawigacja button { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px 8px 0 0; padding: 8px 14px; border-bottom: 3px solid transparent; transition: color .15s, background-color .15s, border-color .15s; }
+.nawigacja button:hover { color: var(--akcent); background: var(--akcent-tlo); }
+.nawigacja button[aria-current="page"] { background: transparent; color: var(--akcent); box-shadow: none; border-bottom-color: var(--akcent); }
+@media (max-width: 700px) { .nawigacja button { justify-content: center; padding: 8px 6px; } .podtytul { display: none; } }
+
+.menu-konta { position: relative; }
+.konto-przycisk { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; background: transparent; border: 1px solid var(--linia); border-radius: 999px; color: var(--tekst); font: inherit; font-size: .92rem; cursor: pointer; min-height: 40px; transition: background-color .15s, border-color .15s; }
+.konto-przycisk:hover, .konto-przycisk[aria-expanded="true"] { background: var(--akcent-tlo); border-color: var(--akcent); }
+.awatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--akcent); color: var(--karta); font-weight: 700; font-size: .95rem; }
+.konto-nazwa { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.strzalka { color: var(--przy); transition: transform .15s; }
+.konto-przycisk[aria-expanded="true"] .strzalka { transform: rotate(180deg); }
+.menu-lista { position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; padding: 6px; background: var(--karta); border: 1px solid var(--linia); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); z-index: 30; }
+.menu-naglowek { margin: 0; padding: 8px 12px 10px; border-bottom: 1px solid var(--linia); margin-bottom: 4px; color: var(--przy); font-size: .88rem; }
+.menu-naglowek strong { color: var(--tekst); }
+.menu-pozycja { display: block; width: 100%; text-align: left; padding: 9px 12px; background: transparent; border: 0; border-radius: 8px; color: var(--tekst); font: inherit; font-size: .95rem; cursor: pointer; }
+.menu-pozycja:hover, .menu-pozycja:focus-visible { background: var(--akcent-tlo); color: var(--akcent); }
+@media (max-width: 700px) { .konto-nazwa { display: none; } .konto-przycisk { padding-right: 6px; } }
+@media (prefers-reduced-motion: reduce) { .nawigacja button, .konto-przycisk, .strzalka { transition: none; } }
+
+/* strona logowania: tło z akcentem i podtytuł */
+.logowanie-tlo { background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--akcent) 16%, transparent), transparent 62%), var(--tlo); }
+.logowanie-karta { border-top: 4px solid var(--akcent); box-shadow: 0 10px 34px color-mix(in srgb, var(--akcent) 12%, transparent); }
+.logowanie-tytul .podtytul { margin: 2px 0 0; font-size: .85rem; }
+.logowanie-tytul { margin-bottom: 14px; }
+
+/* menu konta: pozycje z ikonami, wskazanie aktywnego widoku, układ na węższych ekranach */
+.menu-pozycja { display: flex; align-items: center; gap: 10px; }
+.menu-pozycja .ikona { color: var(--przy); }
+.menu-pozycja:hover .ikona, .menu-pozycja:focus-visible .ikona, .menu-pozycja[aria-current="page"] .ikona { color: var(--akcent); }
+.menu-pozycja[aria-current="page"] { background: var(--akcent-tlo); color: var(--akcent); font-weight: 650; }
+.menu-lista { max-width: calc(100vw - 24px); }
+@media (max-width: 900px) { .podtytul { display: none; } .konto-nazwa { display: none; } .konto-przycisk { padding-right: 8px; } }
+@media (max-width: 700px) {
+  .pasek-wnetrze { padding-left: 12px; padding-right: 12px; gap: 8px 10px; }
+  .logo-pasek { width: 40px; height: 40px; }
+  .marka { gap: 8px; flex-wrap: nowrap; }
+  .marka h1 { font-size: 1.15rem; white-space: nowrap; }
+  .uzytkownik { gap: 8px; }
+  .nawigacja { order: 3; }
+}

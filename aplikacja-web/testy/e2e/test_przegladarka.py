@@ -139,6 +139,7 @@ class TestLogowanie(PodstawaPrzegladarki):
         p.click("#zaloguj")
         p.wait_for_url(self.url + "/")
         expect(p.locator("#konto-claude")).not_to_have_text("")
+        p.click("#konto-przycisk")
         p.click("#wyloguj")
         p.wait_for_url(self.url + "/logowanie")
         p.goto(self.url + "/")
@@ -279,6 +280,7 @@ class TestAudyt(PodstawaPrzegladarki):
             self.zaloguj("admin1")
             self.wklej_i_uruchom()
             expect(self.strona.locator("#stan")).to_contain_text("Gotowe")
+            self.strona.click("#konto-przycisk")
             self.strona.click("#wyloguj")
             self.strona.wait_for_url(self.url + "/logowanie")
             self.zaloguj("admin2")
@@ -373,6 +375,7 @@ class TestBiblioteka(PodstawaPrzegladarki):
 class TestUstawieniaIKonto(PodstawaPrzegladarki):
     def otworz(self):
         self.zaloguj()
+        self.strona.click("#konto-przycisk")
         self.strona.click("#nav-ustawienia")
         expect(self.strona.locator("#widok-ustawienia")).to_be_visible()
 
@@ -432,6 +435,7 @@ class TestUstawieniaIKonto(PodstawaPrzegladarki):
         pola.nth(2).fill("Zupelnie-Nowe-Haslo-9")
         p.get_by_role("button", name="Zmień hasło").click()
         expect(p.locator("#k-haslo")).to_contain_text("Hasło zmienione")
+        p.click("#konto-przycisk")
         p.click("#wyloguj")
         p.wait_for_url(self.url + "/logowanie")
         self.zaloguj("admin1", "Zupelnie-Nowe-Haslo-9")
@@ -477,12 +481,46 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         self.zaloguj()
         p = self.strona
         for przycisk, widok in (("nav-biblioteka", "widok-biblioteka"), ("nav-ustawienia", "widok-ustawienia"), ("nav-audyt", "widok-audyt")):
+            if przycisk == "nav-ustawienia":
+                p.click("#konto-przycisk")        # Ustawienia są w menu konta
+                expect(p.locator("#konto-menu")).to_be_visible()
             p.click("#" + przycisk)
             expect(p.locator("#" + widok)).to_be_visible()
+            expect(p.locator("#konto-menu")).to_be_hidden()      # wybór pozycji zamyka menu
+            if przycisk == "nav-ustawienia":
+                p.click("#konto-przycisk")
             expect(p.locator("#" + przycisk)).to_have_attribute("aria-current", "page")
+            p.keyboard.press("Escape")
         p.goto(self.url + "/#biblioteka")
         expect(p.locator("#widok-biblioteka")).to_be_visible()
         p.goto(self.url + "/#ustawienia")
+        expect(p.locator("#widok-ustawienia")).to_be_visible()
+
+    def test_menu_konta_klawiatura_i_zamykanie(self):
+        self.zaloguj()
+        p = self.strona
+        menu = p.locator("#konto-menu")
+        expect(menu).to_be_hidden()
+        p.click("#konto-przycisk")
+        expect(menu).to_be_visible()
+        expect(p.locator("#konto-przycisk")).to_have_attribute("aria-expanded", "true")
+        expect(menu.locator(".menu-pozycja")).to_have_text(["Ustawienia", "Zmień hasło", "Wyloguj"])
+        p.keyboard.press("Escape")
+        expect(menu).to_be_hidden()
+        p.focus("#konto-przycisk")
+        p.keyboard.press("ArrowDown")                       # otwiera menu i ustawia fokus na pierwszej pozycji
+        expect(p.locator("#nav-ustawienia")).to_be_focused()
+        p.keyboard.press("ArrowDown")
+        expect(p.locator("#menu-haslo")).to_be_focused()
+        p.keyboard.press("End")
+        expect(p.locator("#wyloguj")).to_be_focused()
+        p.keyboard.press("ArrowDown")                       # zawijanie na początek
+        expect(p.locator("#nav-ustawienia")).to_be_focused()
+        p.mouse.click(600, 600)                             # kliknięcie poza menu zamyka je
+        expect(menu).to_be_hidden()
+        p.click("#konto-przycisk")
+        p.click("#menu-haslo")
+        expect(menu).to_be_hidden()
         expect(p.locator("#widok-ustawienia")).to_be_visible()
 
     def test_uklad_na_telefonie_bez_poziomego_przewijania(self):
@@ -494,6 +532,8 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         s.click("#zaloguj")
         s.wait_for_url(self.url + "/")
         for widok in ("nav-audyt", "nav-biblioteka", "nav-ustawienia"):
+            if widok == "nav-ustawienia":
+                s.click("#konto-przycisk")
             s.click("#" + widok)
             szerokosc = s.evaluate("document.documentElement.scrollWidth")
             winowajcy = s.evaluate("""[...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > 391)

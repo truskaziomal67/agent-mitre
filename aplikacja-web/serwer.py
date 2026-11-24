@@ -47,7 +47,9 @@ async def naglowki(request: Request, call_next):
     odp.headers["Referrer-Policy"] = "no-referrer"
     if konfig.cookie_secure(request):
         odp.headers["Strict-Transport-Security"] = "max-age=31536000"
-    if not request.url.path.startswith("/statyczne"):
+    if request.url.path.startswith("/statyczne"):
+        odp.headers["Cache-Control"] = "no-cache"      # przeglądarka za każdym razem sprawdza ETag: zmiana CSS/JS działa bez twardego odświeżenia
+    else:
         odp.headers["Cache-Control"] = "no-store"
     return odp
 

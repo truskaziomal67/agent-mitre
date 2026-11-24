@@ -163,7 +163,7 @@ class TestAPI(Podstawa):
         self.assertEqual(r.headers["x-content-type-options"], "nosniff")
         self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertNotIn("<style", r.text.lower())      # CSS wyłącznie w osobnym pliku
-        self.assertIn('rel="stylesheet" href="/statyczne/styl.css"', r.text)
+        self.assertIn('rel="stylesheet" href="/statyczne/styl.css?v=9"', r.text)
         self.assertEqual(k.get("/statyczne/styl.css").status_code, 200)
 
     def test_html_bez_css_i_js_inline(self):

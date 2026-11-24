@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Agent mitre">
+  <title>Agent mitre</title>
+  <path d="M32 3 56 11v19c0 15-10 26-24 31C18 56 8 45 8 30V11z" fill="#1a3a5c"/>
+  <path d="M19 38C19 27 25 17 32 9C39 17 45 27 45 38Z" fill="#fff"/>
+  <path d="M23.5 45H29.5V55L26.5 52.5L23.5 55Z" fill="#fff"/><path d="M34.5 45H40.5V55L37.5 52.5L34.5 55Z" fill="#fff"/>
+  <path d="M32 20V38" stroke="#1a3a5c" stroke-width="6" fill="none"/>
+  <path d="M32 23.5V32M28.8 26.5H35.2" stroke="#fff" stroke-width="1.5" fill="none"/>
+  <path d="M18 42H46" stroke="#fff" stroke-width="4" fill="none"/>
+</svg>
