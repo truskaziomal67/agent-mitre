@@ -98,8 +98,8 @@
                   <div class="pole"><label for="siem-waga">Minimalna waga alertu</label>
                     <select id="siem-waga">
                       <option value="0">0 (wszystkie)</option>
-                      <option value="3">3 (niska)</option>
-                      <option value="7" selected>7 (średnia)</option>
+                      <option value="3" selected>3 (niska)</option>
+                      <option value="7">7 (średnia)</option>
                       <option value="10">10 (wysoka)</option>
                       <option value="12">12 (krytyczna)</option>
                     </select>
@@ -120,6 +120,7 @@
               <div id="siem-info" class="plik-info ukryte" role="status"></div>
 
               <div id="siem-wyniki" class="ukryte">
+                <div class="siem-hosty ukryte" id="siem-hosty-blok"><span>Host:</span> <span class="chipy" id="siem-hosty"></span></div>
                 <div class="siem-pasek">
                   <strong id="siem-liczba"></strong>
                   <span class="siem-pasek-akcje">

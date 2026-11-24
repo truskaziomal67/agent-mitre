@@ -2,7 +2,7 @@
 /* Zakładka „Z SIEM” w widoku Audyt: alerty Wazuha (z Indexera albo z pliku JSON) -> wybór alertów -> opis incydentu w polu tekstowym.
    Aplikacja tylko czyta dane z SIEM. Maskowanie i budowanie opisu robi serwer (/api/siem/*), tutaj jest wyłącznie interfejs. */
 const SIEM_MAKS_ALERTOW = 500;
-let siemSurowe = {}, siemAlerty = [], siemZaznaczone = new Set(), siemStanSprawdzony = false, siemSkonfigurowany = false;
+let siemFiltrHosta = null, siemPodstawa = [], siemSurowe = {}, siemAlerty = [], siemZaznaczone = new Set(), siemStanSprawdzony = false, siemSkonfigurowany = false;
 
 const siemLokalnie = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);   // wartość dla datetime-local
 function siemDomyslnyZakres() {
@@ -55,15 +55,41 @@ function siemZaladuj(d, zrodloOpis) {
 function siemPokaz() {
   const { d, zrodloOpis } = siemSurowe;
   const wszystkie = d.alerty || [];
-  siemAlerty = $("siem-bez-sca").checked ? wszystkie.filter((a) => !siemJestSca(a)) : wszystkie;
-  siemZaznaczone = new Set(siemAlerty.map((a) => a.id));
+  siemPodstawa = $("siem-bez-sca").checked ? wszystkie.filter((a) => !siemJestSca(a)) : wszystkie;
+  if (siemFiltrHosta && !siemPodstawa.some((a) => a.host === siemFiltrHosta)) siemFiltrHosta = null;   // wybrany host zniknął z wyników
   const uwagi = [];
-  if (siemAlerty.length < wszystkie.length) uwagi.push(`pominięto ${wszystkie.length - siemAlerty.length} alertów skanu zgodności (SCA)`);
+  if (siemPodstawa.length < wszystkie.length) uwagi.push(`pominięto ${wszystkie.length - siemPodstawa.length} alertów skanu zgodności (SCA)`);
   if (d.pominieto) uwagi.push(`pominięto ${d.pominieto} nieczytelnych pozycji`);
   if (d.ucieto) uwagi.push("lista została ucięta do limitu");
-  if (!siemAlerty.length) { siemInfo(`Nie znaleziono alertów (${zrodloOpis}).`, false); $("siem-wyniki").classList.add("ukryte"); return; }
-  siemInfo(`Wczytano ${siemAlerty.length} alertów (${zrodloOpis})${uwagi.length ? "; " + uwagi.join(", ") : ""}.`, false);
+  if (!siemPodstawa.length) {
+    siemInfo(`Nie znaleziono alertów (${zrodloOpis})${uwagi.length ? "; " + uwagi.join(", ") : ""}. Skany zgodności (SCA) są domyślnie pomijane, a minimalna waga ukrywa mniej ważne zdarzenia: spróbuj ją obniżyć albo zmienić zakres czasu.`, false);
+    $("siem-wyniki").classList.add("ukryte");
+    return;
+  }
+  siemInfo(`Wczytano ${siemPodstawa.length} alertów (${zrodloOpis})${uwagi.length ? "; " + uwagi.join(", ") : ""}.`, false);
   $("siem-wyniki").classList.remove("ukryte");
+  siemRysujHosty();
+  siemZastosujHosta();
+}
+/* przełącznik hosta: lista hostów z liczbą alertów w wynikach; kliknięcie zawęża listę do jednego hosta */
+function siemRysujHosty() {
+  const licznik = new Map();
+  for (const a of siemPodstawa) licznik.set(a.host || "(bez hosta)", (licznik.get(a.host || "(bez hosta)") || 0) + 1);
+  const blok = $("siem-hosty-blok"), el = $("siem-hosty");
+  el.textContent = "";
+  blok.classList.toggle("ukryte", licznik.size < 2);        // przy jednym hoście przełącznik nie ma sensu
+  const dodaj = (nazwa, n, host) => {
+    const b = tworz("button", "siem-host-chip" + ((siemFiltrHosta || null) === host ? " aktywny" : ""), `${nazwa} (${n})`);
+    b.type = "button"; b.setAttribute("aria-pressed", String((siemFiltrHosta || null) === host));
+    b.addEventListener("click", () => { siemFiltrHosta = host; siemRysujHosty(); siemZastosujHosta(); });
+    el.append(b);
+  };
+  dodaj("wszystkie", siemPodstawa.length, null);
+  for (const [h, n] of [...licznik.entries()].sort()) dodaj(h, n, h === "(bez hosta)" ? "" : h);
+}
+function siemZastosujHosta() {
+  siemAlerty = siemFiltrHosta === null ? siemPodstawa : siemPodstawa.filter((a) => (a.host || "") === siemFiltrHosta);
+  siemZaznaczone = new Set(siemAlerty.map((a) => a.id));
   siemRysujListe();
 }
 $("siem-pobierz").addEventListener("click", async () => {

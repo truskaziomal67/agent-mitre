@@ -432,3 +432,9 @@ details.bez-ramki > summary { padding-left: 0; }
 .siem-opis { word-break: break-word; }
 .siem-techniki { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s4); color: var(--przy); font-size: .9rem; }
 .siem-notatka { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); }
+
+/* przełącznik hosta w wynikach „Z SIEM” */
+.siem-hosty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s4) 0 0; color: var(--przy); font-size: .9rem; }
+.siem-host-chip { padding: 3px 12px; border: 1px solid var(--linia); border-radius: 999px; background: var(--karta); color: var(--tekst); font: inherit; font-size: .88rem; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.siem-host-chip:hover { background: var(--akcent-tlo); border-color: var(--akcent); }
+.siem-host-chip.aktywny { background: var(--akcent); border-color: var(--akcent); color: var(--karta); font-weight: 650; }

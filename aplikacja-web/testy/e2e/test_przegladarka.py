@@ -556,6 +556,34 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         self.assertIn("techniki_siem", prompt)
         self.assertIn("T1110.001", prompt)
 
+    def test_siem_przelacznik_hosta_zaweza_liste(self):
+        import collections, json
+        przyklad = APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson"
+        hosty = collections.Counter()
+        for linia in przyklad.read_text(encoding="utf-8").splitlines():
+            try:
+                a = json.loads(linia)
+            except ValueError:
+                continue
+            if a.get("rule") and a.get("agent", {}).get("name"):
+                hosty[a["agent"]["name"]] += 1
+        self.assertGreaterEqual(len(hosty), 2, "plik przykładowy ma mieć co najmniej dwa hosty")
+        host, ile = sorted(hosty.items())[0]
+        self.zaloguj()
+        p = self.strona
+        p.click("#z-siem")
+        expect(p.locator("#siem-hosty-blok")).to_be_hidden()                          # przed wczytaniem nie ma przełącznika
+        p.set_input_files("#siem-plik-wejscie", str(przyklad))
+        expect(p.locator("#siem-hosty-blok")).to_be_visible()
+        expect(p.locator("#siem-hosty button")).to_have_count(len(hosty) + 1)         # „wszystkie” + każdy host
+        expect(p.locator("#siem-lista li")).to_have_count(sum(hosty.values()))
+        p.locator("#siem-hosty button", has_text=f"{host} (").click()
+        expect(p.locator("#siem-lista li")).to_have_count(ile)                        # lista zawężona do jednego hosta
+        expect(p.locator("#siem-liczba")).to_have_text(f"Zaznaczono {ile} z {ile}")
+        expect(p.locator("#siem-hosty button.aktywny")).to_have_count(1)
+        p.locator("#siem-hosty button", has_text="wszystkie (").click()
+        expect(p.locator("#siem-lista li")).to_have_count(sum(hosty.values()))
+
     def test_siem_pomija_skany_zgodnosci_domyslnie(self):
         przyklad = (APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson").read_text(encoding="utf-8").splitlines()[0]
         sca = [przyklad.replace('"id":"5710"', f'"id":"1900{i}"').replace('"groups":["syslog","sshd","authentication_failed","invalid_login"]', '"groups":["sca"]')
