@@ -8,3 +8,6 @@ agenty/agent-mitre-lata.md export-ignore
 agenty/agent-ogolny-ai.md export-ignore
 .githooks/ export-ignore
 .github/ export-ignore
+
+# demo SIEM (Wazuh + symulacje): narzędzie pomocnicze, nie do paczki dla testera
+demo-siem/ export-ignore

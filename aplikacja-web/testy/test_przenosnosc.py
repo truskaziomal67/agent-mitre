@@ -29,6 +29,8 @@ class TestBrakZaszytychSciezek(unittest.TestCase):
     ZAKAZANE = re.compile(r"/home/[a-z][\w.-]*|claude/programowanie|Documents/\"?ko[lł]o|koło cyber")
     POMIN_KATALOGI = {".git", ".venv", "__pycache__", "dane", "audtyt", "dist", "wzorce", "node_modules"}
     POMIN_PLIKI = {"ZRODLO.md"}      # opis pochodzenia kodu
+    # fikcyjne konta w symulowanych logach demo SIEM (wiersze sudo/useradd zawierają katalogi domowe); każda inna ścieżka /home/... nadal jest błędem
+    DOZWOLONE = {"demo-siem/symulacja.sh": {"/home/deploy", "/home/svc_backup", "/home/jan.kowalski"}}
 
     def test_zadne_pliki_kodu_nie_zawieraja_sciezek_autora(self):
         trafienia = []
@@ -43,8 +45,11 @@ class TestBrakZaszytychSciezek(unittest.TestCase):
                 tekst = sciezka.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue
+            wzgledna = str(sciezka.relative_to(KAT))
             for m in self.ZAKAZANE.finditer(tekst):
-                trafienia.append(f"{sciezka.relative_to(KAT)}: {m.group(0)}")
+                if m.group(0) in self.DOZWOLONE.get(wzgledna, ()):
+                    continue
+                trafienia.append(f"{wzgledna}: {m.group(0)}")
         self.assertEqual(trafienia, [], "zaszyte ścieżki: " + "; ".join(trafienia[:8]))
 
     def test_modul_incydent_uzywa_bazy_wzglednie(self):

@@ -1,0 +1,44 @@
+# Dwa agenty Wazuha w kontenerach (demo): "ofiara-web01" (serwer WWW) i "ofiara-db01" (serwer bazy danych).
+# Dołączają do sieci zestawu single-node, więc łączą się z menedżerem po nazwie wazuh.manager (bez publikowania portów).
+# Logi (uwierzytelnianie i dostęp WWW) to pliki na komputerze gospodarza w katalogu logi/, podmontowane do kontenerów.
+services:
+  ofiara:
+    image: wazuh/wazuh-agent:4.14.10
+    container_name: ofiara-web01
+    hostname: ofiara-web01
+    restart: unless-stopped
+    environment:
+      - WAZUH_MANAGER_SERVER=wazuh.manager
+      - WAZUH_MANAGER_PORT=1514
+      - WAZUH_REGISTRATION_SERVER=wazuh.manager
+      - WAZUH_REGISTRATION_PORT=1515
+      - WAZUH_AGENT_NAME=ofiara-web01
+      - WAZUH_AGENT_GROUP=default
+    volumes:
+      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf
+      - ./logi/secure:/var/log/secure
+      - ./logi/access_log:/var/log/httpd/access_log
+    networks:
+      - wazuh
+  baza:
+    image: wazuh/wazuh-agent:4.14.10
+    container_name: ofiara-db01
+    hostname: ofiara-db01
+    restart: unless-stopped
+    environment:
+      - WAZUH_MANAGER_SERVER=wazuh.manager
+      - WAZUH_MANAGER_PORT=1514
+      - WAZUH_REGISTRATION_SERVER=wazuh.manager
+      - WAZUH_REGISTRATION_PORT=1515
+      - WAZUH_AGENT_NAME=ofiara-db01
+      - WAZUH_AGENT_GROUP=default
+    volumes:
+      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf
+      - ./logi/secure-db01:/var/log/secure
+      - ./logi/access_log-db01:/var/log/httpd/access_log
+    networks:
+      - wazuh
+networks:
+  wazuh:
+    external: true
+    name: single-node_default

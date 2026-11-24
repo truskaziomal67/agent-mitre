@@ -1,0 +1,5 @@
+# logi symulacji, dane dostępowe i pobrany zestaw Wazuh nie należą do repozytorium
+logi/*
+!logi/.gitkeep
+aplikacja.env
+wazuh/wazuh-docker/
