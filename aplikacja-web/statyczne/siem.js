@@ -5,11 +5,14 @@ const SIEM_MAKS_ALERTOW = 500;
 let siemFiltrHosta = null, siemPodstawa = [], siemSurowe = {}, siemAlerty = [], siemZaznaczone = new Set(), siemStanSprawdzony = false, siemSkonfigurowany = false;
 
 const siemLokalnie = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);   // wartość dla datetime-local
+let siemRecznyZakres = false;     // użytkownik sam zmienił „Od” lub „Do”: wtedy nie nadpisujemy zakresu
 function siemDomyslnyZakres() {
+  // „Do” ma zapas 2 minut: pole zaokrągla do minuty, więc inaczej alerty z bieżącej minuty i tuż po otwarciu zakładki by odpadały
   const teraz = new Date();
-  $("siem-do").value = siemLokalnie(teraz);
+  $("siem-do").value = siemLokalnie(new Date(teraz.getTime() + 2 * 60 * 1000));
   $("siem-od").value = siemLokalnie(new Date(teraz.getTime() - 4 * 3600 * 1000));
 }
+for (const id of ["siem-od", "siem-do"]) $(id).addEventListener("input", () => { siemRecznyZakres = true; });
 function siemZrodlo() { return document.querySelector('input[name="siem-zrodlo"]:checked').value; }
 function siemInfo(tekst, blad) {
   const el = $("siem-info");
@@ -43,7 +46,8 @@ async function siemSprawdzStan() {
   }
 }
 function wejdzWSiem() {          // wywoływane przez audyt.js po przełączeniu na zakładkę „Z SIEM”
-  if (!siemStanSprawdzony) { siemStanSprawdzony = true; siemDomyslnyZakres(); siemSprawdzStan(); }
+  if (!siemStanSprawdzony) { siemStanSprawdzony = true; siemSprawdzStan(); }
+  if (!siemRecznyZakres) siemDomyslnyZakres();    // zakres „ostatnie 4 godziny do teraz” odświeżany przy każdym wejściu w zakładkę
 }
 
 /* ---------- pobieranie alertów ---------- */
@@ -93,6 +97,7 @@ function siemZastosujHosta() {
   siemRysujListe();
 }
 $("siem-pobierz").addEventListener("click", async () => {
+  if (!siemRecznyZakres) siemDomyslnyZakres();     // domyślny zakres liczony od chwili kliknięcia, nie od otwarcia zakładki
   const od = $("siem-od").value, do_ = $("siem-do").value;
   if (!od || !do_) { siemInfo("Podaj zakres czasu (od i do).", true); return; }
   if (do_ <= od) { siemInfo("Koniec zakresu musi być po jego początku.", true); return; }
@@ -101,7 +106,7 @@ $("siem-pobierz").addEventListener("click", async () => {
     const r = await api("/api/siem/wazuh/alerty", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ od, do: do_, host: $("siem-host").value.trim() || null, min_waga: Number($("siem-waga").value), bez_sca: $("siem-bez-sca").checked }) });
     if (!r.ok) { siemInfo(await komunikatBledu(r), true); return; }
-    siemZaladuj(await r.json(), "Wazuh");
+    siemZaladuj(await r.json(), `Wazuh, ${od.replace("T", " ")} – ${do_.replace("T", " ")}`);
   } catch (e) {
     if (e.message !== "Sesja wygasła") siemInfo("Nie udało się połączyć z serwerem aplikacji.", true);
   } finally { $("siem-pobierz").disabled = !siemSkonfigurowany; }

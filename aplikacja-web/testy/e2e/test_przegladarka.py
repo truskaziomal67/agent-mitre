@@ -584,6 +584,23 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         p.locator("#siem-hosty button", has_text="wszystkie (").click()
         expect(p.locator("#siem-lista li")).to_have_count(sum(hosty.values()))
 
+    def test_siem_zakres_czasu_odswieza_sie_i_szanuje_reczna_zmiane(self):
+        self.zaloguj()
+        p = self.strona
+        p.click("#z-siem")
+        expect(p.locator("#siem-wazuh-stan")).to_contain_text("nie jest skonfigurowany")        # poczekaj na odpowiedź o stanie (przełącza źródło na „plik”)
+        p.check("#siem-z-wazuh")                                                              # w teście Wazuh nie jest skonfigurowany, więc pola zakresu są domyślnie ukryte
+        biezacy = p.input_value("#siem-do")
+        p.evaluate("document.querySelector('#siem-do').value = '2020-01-01T00:00'")        # symulacja nieaktualnej wartości (bez zdarzenia input)
+        p.click("#z-tekst")
+        p.click("#z-siem")
+        self.assertGreaterEqual(p.input_value("#siem-do"), biezacy)                          # zakres odświeżony przy ponownym wejściu
+        self.assertNotEqual(p.input_value("#siem-do"), "2020-01-01T00:00")
+        p.fill("#siem-do", "2026-11-01T12:00")                                              # ręczna zmiana (zdarzenie input)
+        p.click("#z-tekst")
+        p.click("#z-siem")
+        self.assertEqual(p.input_value("#siem-do"), "2026-11-01T12:00")                      # nie nadpisujemy wyboru użytkownika
+
     def test_siem_pomija_skany_zgodnosci_domyslnie(self):
         przyklad = (APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson").read_text(encoding="utf-8").splitlines()[0]
         sca = [przyklad.replace('"id":"5710"', f'"id":"1900{i}"').replace('"groups":["syslog","sshd","authentication_failed","invalid_login"]', '"groups":["sca"]')
