@@ -1,6 +1,7 @@
 "use strict";
 /* Widok „Audyt”: opis (tekst lub plik), opcje, uruchomienie, przebieg na żywo (kolejka, anulowanie, powrót po odświeżeniu) i historia audytów. */
 const MIN_ZNAKOW = 20, MAKS_ZNAKOW = 20000;
+let technikiSiem = [];   // techniki wskazane przez SIEM dla opisu utworzonego z alertów (ustawia siem.js); trafiają do agenta jako podpowiedź
 let nazwaPliku = null, wTrakcie = false, zegar = null, biezacyAudyt = null, zrodloSSE = null, historia = [];
 
 const ETYKIETY_STANOW = {
@@ -40,15 +41,15 @@ function ustawEtap(n, blad) {
 function zerujEtapy() { etap = 0; etapBlad = false; etapGotowe = false; rysujEtapy(); }
 
 /* ---------- zakładki i pole opisu ---------- */
+const ZAKLADKI_OPISU = ["tekst", "plik", "siem"];
 function pokazZakladke(nazwa) {
-  const tekst = nazwa === "tekst";
-  $("z-tekst").setAttribute("aria-selected", String(tekst));
-  $("z-plik").setAttribute("aria-selected", String(!tekst));
-  $("p-tekst").classList.toggle("ukryte", !tekst);
-  $("p-plik").classList.toggle("ukryte", tekst);
+  for (const z of ZAKLADKI_OPISU) {
+    $("z-" + z).setAttribute("aria-selected", String(z === nazwa));
+    $("p-" + z).classList.toggle("ukryte", z !== nazwa);
+  }
+  if (nazwa === "siem" && typeof wejdzWSiem === "function") wejdzWSiem();
 }
-$("z-tekst").addEventListener("click", () => pokazZakladke("tekst"));
-$("z-plik").addEventListener("click", () => pokazZakladke("plik"));
+for (const z of ZAKLADKI_OPISU) $("z-" + z).addEventListener("click", () => pokazZakladke(z));
 
 function odswiezLicznik() {
   const n = $("opis").value.trim().length;
@@ -74,6 +75,7 @@ async function wczytajPlik(plik) {
     if (!r.ok) { infoPliku(await komunikatBledu(r), true); nazwaPliku = null; return; }
     const d = await r.json();
     $("opis").value = d.tekst;
+    if (typeof zerujSiem === "function") zerujSiem();   // opis z pliku nie pochodzi z alertów SIEM
     nazwaPliku = d.nazwa;
     odswiezLicznik();
 rysujEtapy();
@@ -193,7 +195,7 @@ $("start").addEventListener("click", async () => {
   let r;
   try {
     r = await api("/api/audyt", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ opis: tekst, zgoda_ai: $("ai").checked, niepotwierdzone: $("niepotw").checked, plik: nazwaPliku, uzyj_biblioteki: $("uzyj-bib").checked }) });
+      body: JSON.stringify({ opis: tekst, zgoda_ai: $("ai").checked, niepotwierdzone: $("niepotw").checked, plik: nazwaPliku, uzyj_biblioteki: $("uzyj-bib").checked, techniki_siem: technikiSiem }) });
   } catch { $("start").disabled = false; ustawStan("Nie udało się połączyć z serwerem.", "blad"); return; }
   if (!r.ok) { ustawStan(await komunikatBledu(r), "blad"); $("start").disabled = false; $("start-info").textContent = "Zwykle 2–4 minuty."; return; }
   const { id } = await r.json();
@@ -297,7 +299,7 @@ async function otworzSzczegoly(id) {
   }
   const akcje = tworz("div", "akcje-audytu");
   if (a.opis) akcje.append(przycisk("Użyj opisu ponownie", "przycisk maly", () => {
-    $("szczegoly-okno").close(); pokazWidok("audyt"); $("opis").value = a.opis; nazwaPliku = a.plik_zrodlowy; odswiezLicznik(); pokazZakladke("tekst"); $("opis").focus();
+    $("szczegoly-okno").close(); pokazWidok("audyt"); $("opis").value = a.opis; if (typeof zerujSiem === "function") zerujSiem(); nazwaPliku = a.plik_zrodlowy; odswiezLicznik(); pokazZakladke("tekst"); $("opis").focus();
   }));
   tresc.append(akcje);
   $("szczegoly-okno").showModal();

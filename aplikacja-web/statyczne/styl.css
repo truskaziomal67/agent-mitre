@@ -408,3 +408,27 @@ details.bez-ramki > summary { padding-left: 0; }
 
 /* pole pliku nie może poszerzać układu (np. dłuższy tekst „Nie wybrano pliku” w węższym oknie) */
 .pole input[type="file"] { width: 100%; max-width: 100%; min-width: 0; }
+
+/* ---- zakładka „Z SIEM” ---- */
+.opis-siem { margin: 0 0 var(--s4); color: var(--przy); font-size: .92rem; }
+.siem-zrodlo { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.siem-radio { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 600; cursor: pointer; }
+.siem-radio input { width: 18px; height: 18px; accent-color: var(--akcent); }
+.siem-pola { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); margin-top: var(--s3); }
+@media (max-width: 560px) { .siem-pola { grid-template-columns: minmax(0, 1fr); } }
+.pole input[type="datetime-local"], .pole select { padding: 12px 14px; border: 1px solid var(--linia); border-radius: 10px; background: var(--tlo); color: var(--tekst); font: inherit; min-height: 46px; width: 100%; }
+.pole input[type="datetime-local"]:focus, .pole select:focus { border-color: var(--akcent); }
+.siem-pasek { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin: var(--s4) 0 var(--s2); }
+.siem-pasek-akcje { display: inline-flex; gap: var(--s2); }
+.siem-lista { list-style: none; margin: 0 0 var(--s4); padding: 0; max-height: 360px; overflow: auto; border: 1px solid var(--linia); border-radius: var(--r-m); background: var(--tlo); }
+.siem-alert + .siem-alert { border-top: 1px solid var(--linia); }
+.siem-alert-wiersz { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s3); cursor: pointer; transition: background-color .15s; }
+.siem-alert-wiersz:hover { background: var(--akcent-tlo); }
+.siem-alert-wiersz input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--akcent); }
+.siem-alert-tresc { display: grid; gap: 4px; min-width: 0; }
+.siem-alert-gora { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.siem-czas { font-variant-numeric: tabular-nums; color: var(--przy); font-size: .86rem; }
+.siem-host { color: var(--przy); }
+.siem-opis { word-break: break-word; }
+.siem-techniki { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s4); color: var(--przy); font-size: .9rem; }
+.siem-notatka { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); }

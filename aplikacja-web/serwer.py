@@ -7,7 +7,7 @@ Dostęp: domyślnie tylko 127.0.0.1, logowanie (sesje w SQLite, opcjonalnie drug
 Agent to Claude (Agent SDK) z instrukcją z ../agenty/agent-mitre.md; opis incydentu trafia więc do API Anthropic.
 
 Układ kodu: konfig (ścieżki, środowisko) · dostep (logowanie, limity) · bramka + piaskownica (ograniczenia agenta) · zadania (kolejka, agent)
-· historia, przypadki, ustawienia, baza (dane) · trasy/ (API podzielone tematycznie).
+· historia, przypadki, ustawienia, baza (dane) · siem/ (import alertów Wazuha) · trasy/ (API podzielone tematycznie).
 """
 import uvicorn
 from fastapi import FastAPI, Request
@@ -22,6 +22,7 @@ from aplikacja.trasy import audyty as trasy_audyty
 from aplikacja.trasy import biblioteka as trasy_biblioteka
 from aplikacja.trasy import konto as trasy_konto
 from aplikacja.trasy import pliki_api as trasy_pliki
+from aplikacja.trasy import siem as trasy_siem
 from aplikacja.trasy import strony as trasy_strony
 from aplikacja.trasy import ust as trasy_ust
 
@@ -34,7 +35,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 
 app = FastAPI(title="Agent mitre", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/statyczne", StaticFiles(directory=konfig.APP / "statyczne"), name="statyczne")   # tylko CSS/JS, bez danych
-for modul in (trasy_konto, trasy_ust, trasy_audyty, trasy_biblioteka, trasy_pliki, trasy_strony):
+for modul in (trasy_konto, trasy_ust, trasy_audyty, trasy_biblioteka, trasy_pliki, trasy_siem, trasy_strony):
     app.include_router(modul.router)
 
 

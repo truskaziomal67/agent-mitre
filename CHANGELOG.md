@@ -10,6 +10,10 @@ Format: najnowsze na górze. Wersja jest w pliku `WERSJA` i wypisywana w stopce 
 - Opis nowego audytu wymienia także CVE.
 **Ustawienia**
 - Usunięto ustawienie „Limit kosztu jednego audytu” (audyt nie ma już limitu kosztu).
+**SIEM**
+- Import alertów Wazuha z pliku (`alerts.json`/NDJSON, tablica JSON, odpowiedź OpenSearch) i zapytaniem do Wazuh Indexera (zmienne `MITRE_WAZUH_*`, tylko odczyt).
+- Maskowanie danych wrażliwych w alertach (IP, hosty, loginy, e-maile, PESEL/NIP/karty/IBAN/telefony) ze spójnymi znacznikami i statystyką.
+- Opis incydentu z alertów (chronologicznie, w limicie pola opisu); techniki z reguł Wazuha trafiają do agenta jako podpowiedź do weryfikacji (`techniki_siem`).
 **Porządek w kodzie**
 - Moduły aplikacji przeniesione do pakietu `aplikacja/` (agent, magazyn, dokumenty, trasy); w katalogu głównym zostały tylko wejścia `serwer.py`, `admin.py`, `sprawdz_srodowisko.py`. Zachowanie bez zmian.
 

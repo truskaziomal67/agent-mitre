@@ -54,9 +54,14 @@
             <div class="zakladki" role="tablist" aria-label="Sposób podania opisu">
               <button type="button" role="tab" id="z-tekst" aria-controls="p-tekst" aria-selected="true">Wklej tekst</button>
               <button type="button" role="tab" id="z-plik" aria-controls="p-plik" aria-selected="false">Wczytaj plik</button>
+              <button type="button" role="tab" id="z-siem" aria-controls="p-siem" aria-selected="false">Z SIEM</button>
             </div>
 
             <div id="p-tekst" role="tabpanel" aria-labelledby="z-tekst">
+              <div id="siem-notatka" class="uwaga siem-notatka ukryte" role="status">
+                <span id="siem-notatka-tekst"></span>
+                <span class="chipy" id="siem-notatka-techniki"></span>
+              </div>
               <label class="tylko-czytnik" for="opis">Opis incydentu</label>
               <textarea id="opis" maxlength="20000" placeholder="Opisz, co się stało: kiedy, na jakich systemach, co zaobserwowano, jakie działania podjęto…"></textarea>
               <div class="pod-polem"><span id="wskazowka">Minimum 20 znaków. Przed wysłaniem możesz poprawić tekst.</span><span id="licznik">0 / 20000</span></div>
@@ -71,6 +76,60 @@
               </label>
               <input type="file" id="plik" class="ukryte" accept=".txt,.md,.log,.docx,.pdf">
               <div id="plik-info" class="plik-info ukryte" role="status"></div>
+            </div>
+            <div id="p-siem" role="tabpanel" aria-labelledby="z-siem" class="ukryte">
+              <p class="opis-siem">Alerty z systemu SIEM (Wazuh) stają się opisem incydentu. Aplikacja tylko czyta dane, niczego w SIEM nie zmienia, a przed wysłaniem do modelu możesz zamaskować adresy IP, loginy i nazwy hostów.</p>
+              <div class="siem-zrodlo" role="radiogroup" aria-label="Źródło alertów">
+                <label class="siem-radio"><input type="radio" name="siem-zrodlo" id="siem-z-wazuh" value="wazuh" checked> Wazuh (Indexer)</label>
+                <label class="siem-radio"><input type="radio" name="siem-zrodlo" id="siem-z-plik" value="plik"> Plik JSON z alertami</label>
+              </div>
+
+              <div id="siem-wazuh">
+                <p class="pusto" id="siem-wazuh-stan" role="status">Sprawdzanie połączenia z Wazuh…</p>
+                <div class="siem-pola">
+                  <div class="pole"><label for="siem-od">Od</label><input id="siem-od" type="datetime-local"></div>
+                  <div class="pole"><label for="siem-do">Do</label><input id="siem-do" type="datetime-local"></div>
+                  <div class="pole"><label for="siem-host">Host (opcjonalnie)</label><input id="siem-host" type="text" maxlength="120" placeholder="np. web01" autocomplete="off"></div>
+                  <div class="pole"><label for="siem-waga">Minimalna waga alertu</label>
+                    <select id="siem-waga">
+                      <option value="0">0 (wszystkie)</option>
+                      <option value="3">3 (niska)</option>
+                      <option value="7" selected>7 (średnia)</option>
+                      <option value="10">10 (wysoka)</option>
+                      <option value="12">12 (krytyczna)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="button" class="przycisk drugi" id="siem-pobierz">Pobierz alerty</button>
+              </div>
+
+              <div id="siem-plik" class="ukryte">
+                <label class="strefa" id="siem-strefa" for="siem-plik-wejscie">
+                  <strong>Przeciągnij plik z alertami tutaj albo kliknij, aby wybrać</strong>
+                  <span>Formaty: .json, .ndjson (np. alerts.json z Wazuha, do 5 MB)</span>
+                  <small>Plik jest tylko czytany. Nie jest zapisywany.</small>
+                </label>
+                <input type="file" id="siem-plik-wejscie" class="ukryte" accept=".json,.ndjson,.log">
+              </div>
+
+              <div id="siem-info" class="plik-info ukryte" role="status"></div>
+
+              <div id="siem-wyniki" class="ukryte">
+                <div class="siem-pasek">
+                  <strong id="siem-liczba"></strong>
+                  <span class="siem-pasek-akcje">
+                    <button type="button" class="przycisk drugi maly" id="siem-zaznacz-wszystko">Zaznacz wszystko</button>
+                    <button type="button" class="przycisk drugi maly" id="siem-odznacz">Odznacz</button>
+                  </span>
+                </div>
+                <ul id="siem-lista" class="siem-lista" aria-label="Alerty SIEM"></ul>
+                <div class="siem-techniki"><span>Wstępne techniki z SIEM (do potwierdzenia przez agenta):</span> <span class="chipy" id="siem-techniki"></span></div>
+                <label class="opcja">
+                  <input type="checkbox" id="siem-maskuj" checked>
+                  <div><b>Zamaskuj adresy IP, loginy i nazwy hostów przed wysłaniem do modelu</b><span>Podmienia je na oznaczenia typu [IP-1], [HOST-1], [UŻYTKOWNIK-1]. Maskowanie nie gwarantuje usunięcia wszystkich danych, dlatego sprawdź gotowy opis.</span></div>
+                </label>
+                <div class="akcje"><button type="button" class="przycisk" id="siem-utworz" disabled>Utwórz opis z alertów</button><span class="pusto" id="siem-utworz-info"></span></div>
+              </div>
             </div>
           </div>
 
@@ -234,6 +293,7 @@
   <footer class="stopka"><span id="wersja"></span></footer>
   <script src="/statyczne/wspolne.js"></script>
   <script src="/statyczne/audyt.js"></script>
+  <script src="/statyczne/siem.js"></script>
   <script src="/statyczne/biblioteka.js"></script>
   <script src="/statyczne/ustawienia.js"></script>
   <script src="/statyczne/app.js"></script>

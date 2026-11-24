@@ -11,7 +11,7 @@ APP = Path(__file__).resolve().parent.parent
 STAT = APP / "statyczne"
 INDEX = (APP / "strony" / "index.html").read_text(encoding="utf-8")
 LOGOWANIE = (APP / "strony" / "logowanie.html").read_text(encoding="utf-8")
-SKRYPTY_APP = ["wspolne", "audyt", "biblioteka", "ustawienia", "app"]
+SKRYPTY_APP = ["wspolne", "audyt", "siem", "biblioteka", "ustawienia", "app"]
 
 
 def idy(html):

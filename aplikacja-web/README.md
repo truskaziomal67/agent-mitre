@@ -15,7 +15,7 @@ niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone)
 - Serwer **nie startuje**, jeśli komputer nie ma zalogowanego Claude Code (albo własnego `ANTHROPIC_API_KEY`), LibreOffice, `pdftotext`, piaskownicy (bubblewrap i socat) i pobranych
   baz; wypisuje, czego brakuje i jak to naprawić (`python3 sprawdz_srodowisko.py --pelne` robi to samo na żądanie).
 - Nagłówek strony pokazuje, z którego konta Claude (zamaskowanego) rozliczane są audyty, a stopka wersję aplikacji.
-- Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_BAZA` (ścieżka bazy), `MITRE_PIASKOWNICA=wylaczona` (niezalecane, patrz niżej), `MITRE_HOSTY`, `MITRE_COOKIE_SECURE`, `MITRE_ZAUFANY_PROXY`.
+- Zmienne: `MITRE_PORT` (domyślnie 8765), `MITRE_BAZA` (ścieżka bazy), `MITRE_PIASKOWNICA=wylaczona` (niezalecane, patrz niżej), `MITRE_HOSTY`, `MITRE_COOKIE_SECURE`, `MITRE_ZAUFANY_PROXY`, `MITRE_WAZUH_*` (import z SIEM, patrz niżej).
 - Aplikacja nie zależy od nazwy ani położenia katalogu: ścieżki są względne, a instrukcje agentów to szablony ze znacznikiem `{{KAT}}` (`../agenty/zainstaluj.sh` instaluje je w Claude Code).
 - **Autostart:** `./zainstaluj-usluge.sh --wlacz` (usługa systemd użytkownika, bez uprawnień administratora; bez `--wlacz` tylko zapisuje plik usługi). Usunięcie: `--usun`.
 
@@ -76,6 +76,22 @@ Zakładka „Biblioteka przypadków”: zanonimizowany opis incydentu z zatwierd
 - **Wymiana między instalacjami:** `./admin.sh eksport-biblioteki plik.json` i `import-biblioteki` (ta sama walidacja, duplikaty pomijane, autor jako `import/<autor>`).
 - **Pomiar:** `./admin.sh eksportuj` zapisuje przypadki do `../testy/zbior-oceny/biblioteka-*.json` (poza gitem), `python3 -I ../testy/ocena_biblioteki.py` liczy pokrycie technik z wyłączaniem własnego przypadku.
 
+## Import z SIEM (Wazuh)
+Opis incydentu można zbudować z alertów Wazuha: z pliku albo zapytaniem do Wazuh Indexera. Kod: `aplikacja/siem/` (wazuh.py, maskowanie.py, opis.py), API `/api/siem/*`.
+- **Pliki** (do 5 MB, do 5000 alertów, nadmiar ucinany z ostrzeżeniem): `alerts.json` z menedżera (NDJSON, jeden alert w linii; uszkodzone linie są pomijane i liczone),
+  tablica JSON, pojedynczy obiekt albo zapisana odpowiedź OpenSearch (`hits.hits[]._source`). Przykład (syntetyczny): `testy/dane/wazuh-alerty-przyklad.ndjson`.
+- **Wazuh Indexer** (OpenSearch, zwykle port 9200; serwerowe API Wazuha na porcie 55000 alertów nie udostępnia): `POST <adres>/wazuh-alerts-*/_search`, zakres czasu
+  (czas lokalny serwera, maks. 7 dni), minimalna waga reguły, opcjonalnie host (`agent.name`), do 500 alertów. Konfiguracja wyłącznie zmiennymi środowiskowymi
+  (np. w `Environment=` usługi): `MITRE_WAZUH_URL` (np. `https://indexer.lan:9200`, bez poświadczeń w adresie), `MITRE_WAZUH_UZYTKOWNIK`, `MITRE_WAZUH_HASLO`
+  (konto tylko do odczytu indeksów `wazuh-alerts-*`), `MITRE_WAZUH_TLS` (`weryfikuj` domyślnie; `pomin` tylko świadomie, dla certyfikatu samopodpisanego).
+  Adres nigdy nie pochodzi z przeglądarki, przekierowania i proxy są wyłączone, poświadczenia nie trafiają do bazy, odpowiedzi API ani komunikatów błędów.
+- **Tylko odczyt:** aplikacja niczego do SIEM nie wysyła ani w nim nie zmienia. Dziennik zdarzeń dostaje samo źródło i liczby (`siem_import`, `siem_opis`), nigdy treść alertów.
+- **Maskowanie** (domyślnie włączone): adresy IPv4/IPv6 → `[IP-n]`, hosty agentów → `[HOST-n]`, loginy (pola srcuser/dstuser i wzorce w logach) → `[UŻYTKOWNIK-n]`,
+  e-maile → `[EMAIL-n]`, PESEL, NIP, karty, IBAN, telefony (wzorce z biblioteki przypadków) → `[DANE-n]`; ta sama wartość ma ten sam znacznik w całym opisie.
+  Konta systemowe i typowo zgadywane (`root`, `admin`, `test`…) zostają jawne. Domen w adresach URL, nazw plików i nazw firm maszyna nie rozpozna: przejrzyj opis przed wysłaniem.
+- **Opis** to zwykły tekst chronologicznie (wstęp, lista zdarzeń, techniki wskazane przez SIEM), tylko z treści alertów, w limicie 20 000 znaków. Techniki z reguł Wazuha
+  można przekazać do audytu (`techniki_siem` w `POST /api/audyt`): agent dostaje je jako podpowiedź do weryfikacji, nie jako fakt.
+
 ## Ustawienia użytkownika
 Wygląd (motyw automatyczny/jasny/ciemny, 6 palet akcentu z kontrastem co najmniej 4,5:1 w obu motywach, rozmiar tekstu, gęstość, animacje) oraz audyt (model, domyślne opcje) zapisują się na koncie
 i obowiązują na każdym urządzeniu. Ostatni wygląd jest też w `localStorage`, żeby motyw stosował się przed wyświetleniem strony. **Nowe ustawienie** dodajesz w `ustawienia.py` (słownik `SCHEMAT`: formularz i walidacja
@@ -105,6 +121,7 @@ Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPat
       agent/        zadania.py (kolejka, uruchamianie agenta) · bramka.py + piaskownica.py (ograniczenia agenta)
       magazyn/      baza.py (konta, sesje, 2FA, kopie) · historia.py · przypadki.py (biblioteka) · ustawienia.py · totp.py
       dokumenty/    pliki.py (wczytywanie) · eksport.py (plik Word) · audyt_pdf.py (techniki z PDF)
-      trasy/        API podzielone tematycznie (konto, audyty, biblioteka, ustawienia, pliki, strony)
+      siem/         wazuh.py (pliki i Wazuh Indexer) · maskowanie.py · opis.py (opis incydentu z alertów)
+      trasy/        API podzielone tematycznie (konto, audyty, biblioteka, ustawienia, pliki, siem, strony)
     strony/ statyczne/ szablony/                    HTML, CSS i JS (styl.css, motyw.js, wspolne.js, audyt.js, biblioteka.js, ustawienia.js, app.js, logowanie.js), szablon raportu
     testy/  dane/                                   testy · dane lokalne (baza, kopie; poza gitem)

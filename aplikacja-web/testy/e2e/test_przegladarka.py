@@ -521,6 +521,53 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
             expect(wpis.locator("a", has_text="PDF").locator("svg.ikona")).to_have_count(1)
             expect(wpis.get_by_role("button", name="Podgląd").locator("svg.ikona")).to_have_count(1)
 
+    def test_siem_alerty_z_pliku_do_opisu_i_audytu(self):
+        przyklad = APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson"
+        przechwycone = []
+        with mock.patch.object(zadania, "query", sztuczny_agent(przechwyc=przechwycone)), \
+                mock.patch.dict(os.environ, {"MITRE_WAZUH_URL": ""}):
+            self.zaloguj()
+            p = self.strona
+            p.click("#z-siem")
+            expect(p.locator("#p-siem")).to_be_visible()
+            expect(p.locator("#siem-wazuh-stan")).to_contain_text("nie jest skonfigurowany")
+            expect(p.locator("#siem-z-plik")).to_be_checked()                       # bez Wazuha domyślnie plik
+            expect(p.locator("#siem-pobierz")).to_be_disabled()
+            p.set_input_files("#siem-plik-wejscie", str(przyklad))
+            expect(p.locator("#siem-info")).to_contain_text("Wczytano 16 alertów")
+            expect(p.locator("#siem-info")).to_contain_text("pominięto 2")
+            expect(p.locator("#siem-lista li")).to_have_count(16)
+            expect(p.locator("#siem-liczba")).to_have_text("Zaznaczono 16 z 16")
+            expect(p.locator("#siem-techniki .mitre-id").first).to_be_visible()
+            p.click("#siem-odznacz")
+            expect(p.locator("#siem-utworz")).to_be_disabled()
+            p.click("#siem-zaznacz-wszystko")
+            p.click("#siem-utworz")
+            expect(p.locator("#p-tekst")).to_be_visible()                           # opis trafia do zwykłego pola
+            opis = p.input_value("#opis")
+            self.assertIn("[IP-1]", opis)
+            self.assertNotIn("203.0.113", opis)                                     # maskowanie domyślnie włączone
+            self.assertIn("T1110", opis)
+            expect(p.locator("#siem-notatka")).to_be_visible()
+            expect(p.locator("#siem-notatka-techniki .mitre-id").first).to_be_visible()
+            p.click("#start")
+            expect(p.locator("#stan")).to_contain_text("Gotowe")
+        prompt = str(przechwycone[0]["prompt"])
+        self.assertIn("techniki_siem", prompt)
+        self.assertIn("T1110.001", prompt)
+
+    def test_siem_opis_zerowany_po_wyczyszczeniu_pola(self):
+        przyklad = APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson"
+        self.zaloguj()
+        p = self.strona
+        p.click("#z-siem")
+        p.set_input_files("#siem-plik-wejscie", str(przyklad))
+        expect(p.locator("#siem-lista li")).to_have_count(16)
+        p.click("#siem-utworz")
+        expect(p.locator("#siem-notatka")).to_be_visible()
+        p.fill("#opis", "")
+        expect(p.locator("#siem-notatka")).to_be_hidden()          # bez opisu z alertów nie ma też podpowiedzi technicznej
+
     def test_menu_konta_klawiatura_i_zamykanie(self):
         self.zaloguj()
         p = self.strona
