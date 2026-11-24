@@ -10,6 +10,35 @@ const ETYKIETY_STANOW = {
 };
 const stanAktywny = (s) => s === "w kolejce" || s === "działa";
 
+/* ---------- etapy audytu (wywnioskowane z kroków agenta; służą orientacji, nie są ścisłym protokołem) ---------- */
+const ETAPY = ["Zgłoszenie", "Analiza incydentu", "Mapowanie na bazy", "Kontrole ISO 27001", "Raport PDF"];
+let etap = 0, etapBlad = false, etapGotowe = false;
+function etapKroku(wejscie) {
+  const w = String(wejscie || "").toLowerCase();
+  if (/\.pdf|audtyt\/|audyt_pdf|walidator|mktemp --suffix=\.md/.test(w)) return 4;   // zapis i sprawdzenie raportu
+  if (/<<\s*'?eof/.test(w)) return 1;            // zapis opisu incydentu do pliku: jego treść nie może wpływać na etap
+  if (/iso27001|\ba\\?\.\(?\d/.test(w)) return 3;       // lista kontroli A.5.1 …, także jako wyrażenie regularne w grep
+  if (/baza_wiedzy|mitre_szukaj|\bt\d{4}|capec|cwe|d3fend/.test(w)) return 2;
+  return 1;
+}
+function rysujEtapy() {
+  const ol = $("etapy");
+  ol.textContent = "";
+  ETAPY.forEach((nazwa, i) => {
+    const gotowy = etapGotowe || i < etap, biezacy = !etapGotowe && i === etap;
+    const li = tworz("li", gotowy ? "gotowy" : biezacy ? (etapBlad ? "biezacy blad" : "biezacy") : "");
+    li.append(tworz("span", "etap-znacznik", gotowy ? "✓" : etapBlad && biezacy ? "!" : String(i + 1)), tworz("span", "etap-nazwa", nazwa));
+    if (biezacy) li.setAttribute("aria-current", "step");
+    ol.append(li);
+  });
+}
+function ustawEtap(n, blad) {
+  if (n > etap) etap = n;
+  if (blad !== undefined) etapBlad = blad;
+  rysujEtapy();
+}
+function zerujEtapy() { etap = 0; etapBlad = false; etapGotowe = false; rysujEtapy(); }
+
 /* ---------- zakładki i pole opisu ---------- */
 function pokazZakladke(nazwa) {
   const tekst = nazwa === "tekst";
@@ -47,6 +76,7 @@ async function wczytajPlik(plik) {
     $("opis").value = d.tekst;
     nazwaPliku = d.nazwa;
     odswiezLicznik();
+rysujEtapy();
     infoPliku(`Wczytano „${d.nazwa}” (${d.znakow} znaków). Sprawdź tekst poniżej i uruchom audyt.`);
     pokazZakladke("tekst");
     $("opis").focus();
@@ -98,6 +128,9 @@ function zakonczPrace() {
 }
 function koniecAudytu(z) {
   zakonczPrace();
+  if (z.stan === "gotowe") { etapGotowe = true; rysujEtapy(); }
+  else if (z.stan !== "anulowany") ustawEtap(etap, true);
+  else rysujEtapy();
   const [etykieta, rodzaj] = ETYKIETY_STANOW[z.stan] || [z.stan, "blad"];
   if (z.stan === "gotowe") ustawStan("Gotowe: " + z.pliki.join(", "), "ok");
   else if (z.stan === "bez-pdf") ustawStan("Agent zakończył pracę, ale nie zapisał PDF. Przeczytaj podsumowanie poniżej.", "blad");
@@ -112,6 +145,7 @@ function podlaczDoAudytu(id, odSekundy) {
   $("anuluj").classList.remove("ukryte");
   $("postep").classList.remove("ukryte");
   $("dziennik").textContent = ""; $("wynik").className = "wynik ukryte"; $("podobne").classList.add("ukryte");
+  zerujEtapy();
   uruchomZegar(odSekundy);
   ustawStan("Łączenie z audytem…", "praca");
   const es = zrodloSSE = new EventSource("/api/audyt/" + id + "/zdarzenia");
@@ -120,7 +154,7 @@ function podlaczDoAudytu(id, odSekundy) {
     const z = JSON.parse(e.data);
     if (z.typ === "podobne") pokazPodobne(z.przypadki);
     else if (z.typ === "kolejka") ustawStan(`W kolejce: pozycja ${z.pozycja}. Agent pracuje nad innym audytem.`, "praca");
-    else if (z.typ === "narzedzie") { dopiszKrok("", `[${z.t}s] ${z.nazwa}: ${z.wejscie}`); ustawStan("Agent pracuje: " + z.nazwa, "praca"); }
+    else if (z.typ === "narzedzie") { dopiszKrok("", `[${z.t}s] ${z.nazwa}: ${z.wejscie}`); ustawStan("Agent pracuje: " + z.nazwa, "praca"); ustawEtap(etapKroku(z.wejscie)); }
     else if (z.typ === "tekst") dopiszKrok("znacznik", z.tekst);
     else if (z.typ === "wynik") { pokazWynik(z.tekst, z.blad); dopiszKrok(z.blad ? "blad" : "znacznik", `Koniec pracy agenta (tury: ${z.tury}, koszt ok. $${(z.koszt ?? 0).toFixed(2)}).`); }
     else if (z.typ === "blad") { dopiszKrok("blad", z.tekst); pokazWynik(z.tekst, true); }
@@ -154,7 +188,7 @@ $("start").addEventListener("click", async () => {
   if (tekst.length < MIN_ZNAKOW) { pokazZakladke("tekst"); $("opis").focus(); odswiezLicznik(); $("wskazowka").textContent = "Opis jest za krótki (min. 20 znaków)."; $("wskazowka").classList.add("zle"); return; }
   $("start").disabled = true; $("start-info").textContent = "Wysyłanie…";
   $("postep").classList.remove("ukryte");
-  ustawStan("Zgłaszanie audytu…", "praca"); $("czas").textContent = "";
+  ustawStan("Zgłaszanie audytu…", "praca"); $("czas").textContent = ""; zerujEtapy();
   $("postep").scrollIntoView({ behavior: ruch(), block: "start" });
   let r;
   try {
@@ -197,12 +231,12 @@ function pozycjaHistorii(a) {
   for (const p of a.pliki) {
     const u = "/api/audyty/" + encodeURIComponent(p.nazwa);
     if (noweNazwy.has(p.nazwa)) tytul.append(tworz("span", "nowy", "nowy"));
-    akcje.append(odnosnik("PDF", u), przycisk("Podgląd", null, () => otworzPodglad(p.nazwa)), odnosnik("Word", u + "?format=docx"));
-    if (p.md) akcje.append(odnosnik("Markdown", u + "?format=md"));
+    akcje.append(odnosnik("PDF", u, null, "pdf"), przycisk("Podgląd", null, () => otworzPodglad(p.nazwa), "podglad"), odnosnik("Word", u + "?format=docx", null, "word"));
+    if (p.md) akcje.append(odnosnik("Markdown", u + "?format=md", null, "markdown"));
   }
-  if (a.pliki.length) akcje.append(przycisk("Do biblioteki", null, () => doBiblioteki(a.id)));
-  if (stanAktywny(a.stan)) akcje.append(przycisk("Pokaż przebieg", null, () => podlaczDoAudytu(a.id, 0)));
-  akcje.append(przycisk("Szczegóły", null, () => otworzSzczegoly(a.id)));
+  if (a.pliki.length) akcje.append(przycisk("Do biblioteki", null, () => doBiblioteki(a.id), "biblioteka"));
+  if (stanAktywny(a.stan)) akcje.append(przycisk("Pokaż przebieg", null, () => podlaczDoAudytu(a.id, 0), "przebieg"));
+  akcje.append(przycisk("Szczegóły", null, () => otworzSzczegoly(a.id), "szczegoly"));
   li.append(akcje);
   return li;
 }
@@ -211,7 +245,11 @@ function rysujListe() {
   lista.textContent = "";
   const widoczne = historia.filter((a) => (a.skrot + " " + a.pliki.map((p) => p.nazwa).join(" ") + " " + a.stan).toLowerCase().includes(q));
   if (!widoczne.length) {
-    const li = tworz("li"); li.append(tworz("span", "pusto", historia.length ? "Brak pasujących audytów." : "Nie masz jeszcze audytów."));
+    const li = tworz("li", "pusty");
+    li.append(historia.length
+      ? pustyStan("szukaj", "Brak pasujących audytów", "Zmień frazę wyszukiwania.")
+      : pustyStan("tarcza", "Nie masz jeszcze audytów", "Wklej opis incydentu, a agent przygotuje raport zgodny z ISO 27001.", "Zacznij od wklejenia opisu",
+          () => { pokazZakladke("tekst"); $("opis").scrollIntoView({ behavior: ruch(), block: "center" }); $("opis").focus(); }));
     lista.append(li); return;
   }
   for (const a of widoczne) lista.append(pozycjaHistorii(a));
@@ -269,3 +307,4 @@ async function otworzSzczegoly(id) {
 $("szczegoly-zamknij").addEventListener("click", () => $("szczegoly-okno").close());
 
 odswiezLicznik();
+rysujEtapy();

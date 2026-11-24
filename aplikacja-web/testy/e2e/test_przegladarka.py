@@ -473,7 +473,7 @@ class TestUstawieniaIKonto(PodstawaPrzegladarki):
         expect(p.locator("#ust-status")).to_contain_text("Zapisano")
         p.click("#nav-audyt")
         p.reload()
-        self.assertFalse(p.is_checked("#uzyj-bib"))
+        expect(p.locator("#uzyj-bib")).not_to_be_checked()      # ustawienia ładują się asynchronicznie po przeładowaniu
 
 
 class TestWidokiINawigacja(PodstawaPrzegladarki):
@@ -495,6 +495,31 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         expect(p.locator("#widok-biblioteka")).to_be_visible()
         p.goto(self.url + "/#ustawienia")
         expect(p.locator("#widok-ustawienia")).to_be_visible()
+
+    def test_pusty_stan_historii_prowadzi_do_formularza(self):
+        self.zaloguj()
+        p = self.strona
+        pusty = p.locator("#lista .pusty-stan")
+        expect(pusty).to_contain_text("Nie masz jeszcze audytów")
+        pusty.get_by_role("button", name="Zacznij od wklejenia opisu").click()
+        expect(p.locator("#opis")).to_be_focused()
+        p.click("#nav-biblioteka")
+        expect(p.locator("#b-lista .pusty-stan")).to_contain_text("Biblioteka jest jeszcze pusta")
+        p.locator("#b-lista .pusty-stan").get_by_role("button", name="Dodaj pierwszy przypadek").click()
+        expect(p.locator("#b-tytul")).to_be_focused()
+
+    def test_etapy_audytu_i_ikony_akcji(self):
+        with mock.patch.object(zadania, "query", sztuczny_agent(opoznienie=0.3)):
+            self.zaloguj()
+            p = self.strona
+            expect(p.locator("#etapy li")).to_have_count(5)
+            self.wklej_i_uruchom()
+            expect(p.locator("#etapy li.biezacy")).to_have_count(1)           # w trakcie: jeden bieżący etap
+            expect(p.locator("#stan")).to_contain_text("Gotowe")
+            expect(p.locator("#etapy li.gotowy")).to_have_count(5)             # po zakończeniu wszystkie etapy zaliczone
+            wpis = p.locator("#lista li").first
+            expect(wpis.locator("a", has_text="PDF").locator("svg.ikona")).to_have_count(1)
+            expect(wpis.get_by_role("button", name="Podgląd").locator("svg.ikona")).to_have_count(1)
 
     def test_menu_konta_klawiatura_i_zamykanie(self):
         self.zaloguj()

@@ -1,3 +1,8 @@
+/* Czcionka Inter (SIL OFL, plik licencji: fonty/Inter-LICENSE.txt), serwowana lokalnie: CSP nie dopuszcza zewnętrznych źródeł */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/statyczne/fonty/latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/statyczne/fonty/latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Agent mitre: wspólny arkusz stylów (strona główna i logowanie). Domyślna paleta bez zmian; ustawienia użytkownika zmieniają atrybuty data-* na <html>. */
 /* --- motywy: automatyczny (według systemu), jasny i ciemny; wybór użytkownika to atrybut data-motyw na <html> --- */
 :root {
@@ -30,7 +35,7 @@
 :root[data-akcent="grafitowy"]  { --a-j: #2f3a47; --a-c: #c3ccd6; }
 * { box-sizing: border-box; }
 html { font-size: 17px; }
-body { margin: 0; background: var(--tlo); color: var(--tekst); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; background: var(--tlo); color: var(--tekst); font: 1rem/1.6 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
 code { font: 0.88em ui-monospace, "SF Mono", Menlo, monospace; background: var(--akcent-tlo); padding: 1px 6px; border-radius: 5px; }
 :focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
 .ukryte { display: none !important; }
@@ -182,7 +187,7 @@ details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color
 :root[data-gestosc="zwarta"] textarea { min-height: 150px; }
 :root[data-gestosc="zwarta"] .opcja { padding: 8px 12px; margin-bottom: 6px; }
 :root[data-gestosc="zwarta"] .przycisk { min-height: 40px; padding: 8px 18px; }
-:root[data-gestosc="zwarta"] #lista li, :root[data-gestosc="zwarta"] #b-lista li { padding: 8px 2px; }
+
 :root[data-gestosc="zwarta"] .wynik { padding: 12px 14px; }
 
 :root[data-animacje="wylaczone"] *, :root[data-animacje="wylaczone"] *::before, :root[data-animacje="wylaczone"] *::after {
@@ -269,14 +274,13 @@ details.bez-ramki > summary { padding-left: 0; }
 .pasek { position: sticky; top: 0; z-index: 20; border-top: 4px solid var(--akcent); box-shadow: 0 1px 0 var(--linia), 0 4px 14px color-mix(in srgb, var(--akcent) 7%, transparent); }
 .pasek-wnetrze { padding-top: 10px; padding-bottom: 10px; }
 .marka-tekst h1 { line-height: 1.15; }
-.podtytul { margin: 2px 0 0; color: var(--przy); font-size: .82rem; line-height: 1.3; }
 .ikona { flex: none; }
 
 .nawigacja { padding: 0; background: transparent; border: 0; gap: 2px; align-self: stretch; align-items: stretch; }
 .nawigacja button { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px 8px 0 0; padding: 8px 14px; border-bottom: 3px solid transparent; transition: color .15s, background-color .15s, border-color .15s; }
 .nawigacja button:hover { color: var(--akcent); background: var(--akcent-tlo); }
 .nawigacja button[aria-current="page"] { background: transparent; color: var(--akcent); box-shadow: none; border-bottom-color: var(--akcent); }
-@media (max-width: 700px) { .nawigacja button { justify-content: center; padding: 8px 6px; } .podtytul { display: none; } }
+@media (max-width: 700px) { .nawigacja button { justify-content: center; padding: 8px 6px; } }
 
 .menu-konta { position: relative; }
 .konto-przycisk { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; background: transparent; border: 1px solid var(--linia); border-radius: 999px; color: var(--tekst); font: inherit; font-size: .92rem; cursor: pointer; min-height: 40px; transition: background-color .15s, border-color .15s; }
@@ -296,7 +300,6 @@ details.bez-ramki > summary { padding-left: 0; }
 /* strona logowania: tło z akcentem i podtytuł */
 .logowanie-tlo { background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--akcent) 16%, transparent), transparent 62%), var(--tlo); }
 .logowanie-karta { border-top: 4px solid var(--akcent); box-shadow: 0 10px 34px color-mix(in srgb, var(--akcent) 12%, transparent); }
-.logowanie-tytul .podtytul { margin: 2px 0 0; font-size: .85rem; }
 .logowanie-tytul { margin-bottom: 14px; }
 
 /* menu konta: pozycje z ikonami, wskazanie aktywnego widoku, układ na węższych ekranach */
@@ -305,7 +308,7 @@ details.bez-ramki > summary { padding-left: 0; }
 .menu-pozycja:hover .ikona, .menu-pozycja:focus-visible .ikona, .menu-pozycja[aria-current="page"] .ikona { color: var(--akcent); }
 .menu-pozycja[aria-current="page"] { background: var(--akcent-tlo); color: var(--akcent); font-weight: 650; }
 .menu-lista { max-width: calc(100vw - 24px); }
-@media (max-width: 900px) { .podtytul { display: none; } .konto-nazwa { display: none; } .konto-przycisk { padding-right: 8px; } }
+@media (max-width: 900px) { .konto-nazwa { display: none; } .konto-przycisk { padding-right: 8px; } }
 @media (max-width: 700px) {
   .pasek-wnetrze { padding-left: 12px; padding-right: 12px; gap: 8px 10px; }
   .logo-pasek { width: 40px; height: 40px; }
@@ -314,3 +317,94 @@ details.bez-ramki > summary { padding-left: 0; }
   .uzytkownik { gap: 8px; }
   .nawigacja { order: 3; }
 }
+
+/* =====  Odświeżenie wyglądu: skale, karty, hierarchia, zakładki, etapy, puste stany, znaczniki MITRE, mikrodetale  ===== */
+:root {
+  /* skala odstępów i zaokrągleń (nowe reguły używają jej zamiast wartości dobieranych ręcznie) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --r-s: 8px; --r-m: 12px; --r-l: 16px;
+  --cien: 0 1px 2px light-dark(rgba(16, 24, 40, .06), rgba(0, 0, 0, .35)), 0 2px 10px light-dark(rgba(16, 24, 40, .05), rgba(0, 0, 0, .25));
+  /* kolory znaczników baz wiedzy: osobny odcień dla jasnego i ciemnego motywu (kontrast >= 4,5:1 sprawdza test_wyglad.py) */
+  --mid-attack: light-dark(#9b2335, #f4a3ae);
+  --mid-capec: light-dark(#8a4b00, #f0c27a);
+  --mid-cwe: light-dark(#5b3a9a, #cdb9f5);
+  --mid-cve: light-dark(#0b5f68, #6cc9d1);
+  --mid-d3fend: light-dark(#1f6b3e, #7fd6a3);
+}
+
+/* karty: delikatny cień zamiast samej ramki, wyraźniejsza hierarchia tytuł / opis */
+.karta { border-radius: var(--r-l); box-shadow: var(--cien); }
+.karta > h2 { margin: 0 0 var(--s1); font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+.opis-karty { margin: 0 0 var(--s5); font-size: .92rem; line-height: 1.55; }
+.krok-tytul { font-size: .98rem; }
+.wynik, details, .opcja { border-radius: var(--r-m); }
+
+/* przełącznik „Wklej tekst / Wczytaj plik”: podkreślenie jak w nawigacji */
+.zakladki { display: flex; gap: var(--s1); padding: 0; background: transparent; border: 0; border-bottom: 1px solid var(--linia); border-radius: 0; margin-bottom: var(--s4); }
+.zakladki button { margin-bottom: -1px; padding: var(--s2) var(--s4); border-radius: var(--r-s) var(--r-s) 0 0; border-bottom: 3px solid transparent; transition: color .15s, background-color .15s, border-color .15s; }
+.zakladki button:hover { color: var(--akcent); background: var(--akcent-tlo); }
+.zakladki button[aria-selected="true"] { background: transparent; color: var(--akcent); box-shadow: none; border-bottom-color: var(--akcent); }
+
+/* przyciski: ikony, przejścia, wciśnięcie */
+.przycisk { gap: 7px; border-radius: var(--r-m); transition: background-color .15s, filter .15s, border-color .15s, transform .1s; }
+.przycisk:active:not(:disabled) { transform: translateY(1px); }
+.przycisk.drugi:hover:not(:disabled) { background: var(--akcent-tlo); filter: none; }
+.przycisk .ikona { flex: none; }
+.opcja { transition: border-color .15s, background-color .15s; }
+.opcja:hover { background: var(--akcent-tlo); }
+
+/* strefa wczytywania pliku */
+.strefa { gap: var(--s2); padding: 38px var(--s4); border-radius: var(--r-l); }
+.strefa-ikona { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--akcent-tlo); color: var(--akcent); transition: transform .2s; }
+.strefa:hover .strefa-ikona, .strefa.nad .strefa-ikona { transform: translateY(-3px); }
+.strefa.nad { border-style: solid; }
+
+/* etapy audytu */
+.etapy { list-style: none; display: flex; margin: 0 0 var(--s4); padding: 0; }
+.etapy li { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--przy); font-size: .78rem; line-height: 1.3; }
+.etapy li + li::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: var(--linia); }
+.etapy li.gotowy + li::before, .etapy li.gotowy + li.biezacy::before { background: var(--akcent); }
+.etap-znacznik { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--linia); background: var(--karta); font-size: .8rem; font-weight: 700; }
+.etapy li.gotowy .etap-znacznik { background: var(--akcent); border-color: var(--akcent); color: var(--karta); }
+.etapy li.biezacy .etap-znacznik { border-color: var(--akcent); color: var(--akcent); animation: etap-puls 1.4s ease-in-out infinite; }
+.etapy li.biezacy.blad .etap-znacznik { border-color: var(--zle); color: var(--zle); animation: none; }
+.etapy li.biezacy, .etapy li.gotowy { color: var(--tekst); }
+.etapy li.biezacy .etap-nazwa { font-weight: 650; }
+@keyframes etap-puls { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--akcent) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .etapy li.biezacy .etap-znacznik { animation: none; } }
+@media (max-width: 500px) { .etapy li { font-size: .68rem; } .etap-znacznik { width: 24px; height: 24px; } .etapy li + li::before { top: 11px; } }
+
+/* puste stany */
+.pusty-stan { display: grid; justify-items: center; gap: var(--s2); padding: var(--s5) var(--s3); text-align: center; }
+.pusty-stan strong { font-size: 1rem; }
+.pusty-stan .pusto { max-width: 34ch; }
+.pusty-stan .przycisk { margin-top: var(--s2); }
+.pusty-ikona { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--akcent-tlo); color: var(--akcent); }
+#lista li.pusty, #b-lista li.pusty { padding: 0; }
+#lista li.pusty:hover, #b-lista li.pusty:hover { background: transparent; }
+
+/* listy: wiersze reagują na najechanie, akcje z ikonami */
+#lista li, #b-lista li { padding: var(--s3) var(--s3); border-radius: var(--r-m); transition: background-color .15s; }
+#lista li:hover, #b-lista li:hover { background: var(--akcent-tlo); }
+.akcje-audytu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.akcje-audytu .przycisk { gap: 6px; padding: 5px 11px; min-height: 34px; font-size: .86rem; }
+
+/* znaczniki identyfikatorów z baz wiedzy (ATT&CK, CAPEC, CWE, CVE, D3FEND) w wynikach */
+.mitre-id { --c: var(--akcent); display: inline-block; padding: 0 7px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+  background: color-mix(in srgb, var(--c) 13%, var(--karta)); color: var(--c); font: 650 .82em/1.6 ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.mitre-attack { --c: var(--mid-attack); }
+.mitre-capec { --c: var(--mid-capec); }
+.mitre-cwe { --c: var(--mid-cwe); }
+.mitre-cve { --c: var(--mid-cve); }
+.mitre-d3fend { --c: var(--mid-d3fend); }
+.wynik .mitre-id { background: color-mix(in srgb, var(--c) 13%, var(--tlo)); }
+.wynik tbody tr:hover td { background: var(--akcent-tlo); }
+.legenda-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: var(--s3) 0 0; color: var(--przy); font-size: .8rem; }
+
+/* gęstość zwarta: zachowaj mniejsze odstępy w nowych elementach */
+:root[data-gestosc="zwarta"] #lista li, :root[data-gestosc="zwarta"] #b-lista li { padding: var(--s2) var(--s3); }
+:root[data-gestosc="zwarta"] .strefa { padding: 22px var(--s4); }
+:root[data-gestosc="zwarta"] .opis-karty { margin-bottom: var(--s4); }
+
+/* pole pliku nie może poszerzać układu (np. dłuższy tekst „Nie wybrano pliku” w węższym oknie) */
+.pole input[type="file"] { width: 100%; max-width: 100%; min-width: 0; }

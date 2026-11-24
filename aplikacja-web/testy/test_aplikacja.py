@@ -4,6 +4,7 @@
 Uruchomienie z katalogu aplikacja-web:  .venv/bin/python -m unittest discover -s testy -v
 Baza testowa jest tymczasowa (MITRE_BAZA), prawdziwa baza administratorów nie jest ruszana.
 """
+import re
 import asyncio
 import io
 import os
@@ -163,7 +164,9 @@ class TestAPI(Podstawa):
         self.assertEqual(r.headers["x-content-type-options"], "nosniff")
         self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertNotIn("<style", r.text.lower())      # CSS wyłącznie w osobnym pliku
-        self.assertIn('rel="stylesheet" href="/statyczne/styl.css?v=9"', r.text)
+        self.assertRegex(r.text, r'rel="stylesheet" href="/statyczne/styl\.css\?v=[0-9a-f]{10}"')
+        for adres in re.findall(r'(?:src|href)="(/statyczne/[^"]+)"', r.text):      # każdy plik statyczny ma wersję (brak starego JS/CSS w cache)
+            self.assertRegex(adres, r"\?v=[0-9a-f]{10}$", adres)
         self.assertEqual(k.get("/statyczne/styl.css").status_code, 200)
 
     def test_html_bez_css_i_js_inline(self):

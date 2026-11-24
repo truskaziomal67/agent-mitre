@@ -13,7 +13,11 @@ function rysujPrzypadki() {
   const widoczne = przypadkiWszystkie.filter((p) =>
     (p.tytul + " " + p.autor + " " + p.techniki.map((t) => t.id + " " + t.nazwa).join(" ")).toLowerCase().includes(q));
   if (!widoczne.length) {
-    const li = tworz("li"); li.append(tworz("span", "pusto", przypadkiWszystkie.length ? "Brak pasujących przypadków." : "Biblioteka jest jeszcze pusta."));
+    const li = tworz("li", "pusty");
+    li.append(przypadkiWszystkie.length
+      ? pustyStan("szukaj", "Brak pasujących przypadków", "Zmień frazę wyszukiwania.")
+      : pustyStan("biblioteka", "Biblioteka jest jeszcze pusta", "Dodane przypadki pomagają agentowi znajdować podobne incydenty.", "Dodaj pierwszy przypadek",
+          () => { $("b-tytul").scrollIntoView({ behavior: ruch(), block: "center" }); $("b-tytul").focus(); }));
     lista.append(li); return;
   }
   for (const p of widoczne) {

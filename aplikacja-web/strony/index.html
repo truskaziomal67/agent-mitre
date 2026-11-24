@@ -7,7 +7,7 @@
   <title>Agent mitre</title>
   <link rel="icon" type="image/svg+xml" href="/statyczne/logo.svg">
   <script src="/statyczne/motyw.js"></script>
-  <link rel="stylesheet" href="/statyczne/styl.css?v=9">
+  <link rel="stylesheet" href="/statyczne/styl.css">
 </head>
 <body>
   <header class="pasek">
@@ -16,7 +16,6 @@
         <svg class="logo logo-pasek" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="logo-tarcza" fill="#1a3a5c" d="M32 3 56 11v19c0 15-10 26-24 31C18 56 8 45 8 30V11z"/><path class="logo-infula" fill="#fff" d="M19 38C19 27 25 17 32 9C39 17 45 27 45 38Z"/><path class="logo-infula" fill="#fff" d="M23.5 45H29.5V55L26.5 52.5L23.5 55Z"/><path class="logo-infula" fill="#fff" d="M34.5 45H40.5V55L37.5 52.5L34.5 55Z"/><path class="logo-szew" fill="none" stroke="#1a3a5c" stroke-width="6" stroke-linecap="butt" d="M32 20V38"/><path class="logo-krzyz" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="butt" d="M32 23.5V32M28.8 26.5H35.2"/><path class="logo-pas" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="butt" d="M18 42H46"/></svg>
         <div class="marka-tekst">
           <h1>Agent mitre</h1>
-          <p class="podtytul">Audyt incydentów zgodny z ISO 27001</p>
         </div>
       </div>
       <nav class="nawigacja" aria-label="Widoki aplikacji">
@@ -65,6 +64,7 @@
 
             <div id="p-plik" role="tabpanel" aria-labelledby="z-plik" class="ukryte">
               <label class="strefa" id="strefa" for="plik">
+                <span class="strefa-ikona"><svg class="ikona" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 16v3a1 1 0 001 1h12a1 1 0 001-1v-3"/></svg></span>
                 <strong>Przeciągnij plik tutaj albo kliknij, aby wybrać</strong>
                 <span>Formaty: .txt, .md, .log, .docx, .pdf (do 2 MB)</span>
                 <small>Tekst z pliku trafi do pola opisu, gdzie możesz go jeszcze sprawdzić i poprawić. Plik nie jest zapisywany.</small>
@@ -104,6 +104,7 @@
             <span id="czas"></span>
             <button class="przycisk drugi maly ukryte" id="anuluj" type="button">Anuluj audyt</button>
           </div>
+          <ol class="etapy" id="etapy" aria-label="Etapy audytu"></ol>
           <div id="podobne" class="uwaga ukryte"></div>
           <div id="wynik" class="wynik ukryte"></div>
           <details id="szczegoly">
