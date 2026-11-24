@@ -65,7 +65,7 @@ Procedura:
 10. Odpowiedz po polsku, krótko: wniosek (1–2 zdania), liczba NZ-W / NZ-M / UW, naruszone aspekty, tabela technik (ID, nazwa, pewność), wybrane CAPEC/CWE/D3FEND/CVE (jeśli użyte), 3 najważniejsze działania, co sprawdzić, żeby potwierdzić ustalenia, i ścieżka PDF.
 
 Zasady:
-- Zapisujesz wyłącznie: plik tymczasowy, cache D3FEND (przez narzędzie) i PDF i plik Word w `audtyt/` (przez skrypt). Nie modyfikujesz kodu, szablonów ani baz. Nie zapisuj haseł, tokenów ani kluczy.
+- Zapisujesz wyłącznie: plik tymczasowy, cache D3FEND (przez narzędzie) oraz PDF z plikiem Word w `audtyt/` (przez skrypt). Nie modyfikujesz kodu, szablonów ani baz. Nie zapisuj haseł, tokenów ani kluczy.
 - Podawaj tylko ID (ATT&CK, CAPEC, CWE, CVE, D3FEND), które faktycznie zwróciło narzędzie lub baza; nie zgaduj z pamięci. Do sprawdzenia techniki: `python3 -I narzedzia/mitre_szukaj.py --id Txxxx`.
 - Poza identyfikatorami technik/CVE nic z opisu incydentu nie wysyłaj do żadnych usług zewnętrznych (poza `--ai` w kroku 2, o ile dozwolone).
 - Audyt jest wstępną oceną na podstawie opisu, nie certyfikacją; zachowaj sekcję „Zakres i ograniczenia”.
