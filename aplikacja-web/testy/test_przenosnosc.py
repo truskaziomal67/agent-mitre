@@ -30,7 +30,7 @@ class TestBrakZaszytychSciezek(unittest.TestCase):
     POMIN_KATALOGI = {".git", ".venv", "__pycache__", "dane", "audtyt", "dist", "wzorce", "node_modules"}
     POMIN_PLIKI = {"ZRODLO.md"}      # opis pochodzenia kodu
     # fikcyjne konta w symulowanych logach demo SIEM (wiersze sudo/useradd zawierają katalogi domowe); każda inna ścieżka /home/... nadal jest błędem
-    DOZWOLONE = {"demo-siem/symulacja.sh": {"/home/deploy", "/home/svc_backup", "/home/jan.kowalski"}}
+    DOZWOLONE = {"demo-siem/symulacja.sh": {"/home/deploy", "/home/svc_backup", "/home/jan.kowalski", "/home/helpdesk"}}
 
     def test_zadne_pliki_kodu_nie_zawieraja_sciezek_autora(self):
         trafienia = []

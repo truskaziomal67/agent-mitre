@@ -1,43 +1,54 @@
-# Dwa agenty Wazuha w kontenerach (demo): "ofiara-web01" (serwer WWW) i "ofiara-db01" (serwer bazy danych).
-# Dołączają do sieci zestawu single-node, więc łączą się z menedżerem po nazwie wazuh.manager (bez publikowania portów).
-# Logi (uwierzytelnianie i dostęp WWW) to pliki na komputerze gospodarza w katalogu logi/, podmontowane do kontenerów.
+# Agenty Wazuha w kontenerach (demo): sześć serwerów-ofiar. Dołączają do sieci zestawu single-node (menedżer: wazuh.manager, bez publikowania portów).
+# Logi (uwierzytelnianie w formacie syslog i dostęp WWW) to pliki w katalogu logi/ na komputerze gospodarza, podmontowane do kontenerów;
+# skrypt symulacja.sh dopisuje do nich wiersze. Nazwy plików: secure[-<host>] i access_log[-<host>] (web01 bez sufiksu).
+x-agent: &agent
+  image: wazuh/wazuh-agent:4.14.10
+  restart: unless-stopped
+  networks:
+    - wazuh
+x-srodowisko: &srodowisko
+  WAZUH_MANAGER_SERVER: wazuh.manager
+  WAZUH_MANAGER_PORT: "1514"
+  WAZUH_REGISTRATION_SERVER: wazuh.manager
+  WAZUH_REGISTRATION_PORT: "1515"
+  WAZUH_AGENT_GROUP: default
 services:
-  ofiara:
-    image: wazuh/wazuh-agent:4.14.10
+  ofiara:                      # serwer WWW
+    <<: *agent
     container_name: ofiara-web01
     hostname: ofiara-web01
-    restart: unless-stopped
-    environment:
-      - WAZUH_MANAGER_SERVER=wazuh.manager
-      - WAZUH_MANAGER_PORT=1514
-      - WAZUH_REGISTRATION_SERVER=wazuh.manager
-      - WAZUH_REGISTRATION_PORT=1515
-      - WAZUH_AGENT_NAME=ofiara-web01
-      - WAZUH_AGENT_GROUP=default
-    volumes:
-      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf
-      - ./logi/secure:/var/log/secure
-      - ./logi/access_log:/var/log/httpd/access_log
-    networks:
-      - wazuh
-  baza:
-    image: wazuh/wazuh-agent:4.14.10
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-web01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure:/var/log/secure, ./logi/access_log:/var/log/httpd/access_log]
+  baza:                        # serwer bazy danych
+    <<: *agent
     container_name: ofiara-db01
     hostname: ofiara-db01
-    restart: unless-stopped
-    environment:
-      - WAZUH_MANAGER_SERVER=wazuh.manager
-      - WAZUH_MANAGER_PORT=1514
-      - WAZUH_REGISTRATION_SERVER=wazuh.manager
-      - WAZUH_REGISTRATION_PORT=1515
-      - WAZUH_AGENT_NAME=ofiara-db01
-      - WAZUH_AGENT_GROUP=default
-    volumes:
-      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf
-      - ./logi/secure-db01:/var/log/secure
-      - ./logi/access_log-db01:/var/log/httpd/access_log
-    networks:
-      - wazuh
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-db01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure-db01:/var/log/secure, ./logi/access_log-db01:/var/log/httpd/access_log]
+  aplikacja:                   # serwer aplikacji / API
+    <<: *agent
+    container_name: ofiara-app01
+    hostname: ofiara-app01
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-app01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure-app01:/var/log/secure, ./logi/access_log-app01:/var/log/httpd/access_log]
+  poczta:                      # serwer pocztowy
+    <<: *agent
+    container_name: ofiara-mail01
+    hostname: ofiara-mail01
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-mail01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure-mail01:/var/log/secure, ./logi/access_log-mail01:/var/log/httpd/access_log]
+  bastion:                     # bastion SSH (jedyna brama administracyjna do sieci)
+    <<: *agent
+    container_name: ofiara-bastion01
+    hostname: ofiara-bastion01
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-bastion01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure-bastion01:/var/log/secure, ./logi/access_log-bastion01:/var/log/httpd/access_log]
+  stacja:                      # stacja robocza pracownika działu kadr
+    <<: *agent
+    container_name: ofiara-ws01
+    hostname: ofiara-ws01
+    environment: {<<: *srodowisko, WAZUH_AGENT_NAME: ofiara-ws01}
+    volumes: [./ossec.conf:/wazuh-config-mount/etc/ossec.conf, ./logi/secure-ws01:/var/log/secure, ./logi/access_log-ws01:/var/log/httpd/access_log]
 networks:
   wazuh:
     external: true
