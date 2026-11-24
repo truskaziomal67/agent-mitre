@@ -1,4 +1,4 @@
-"""Audyty: zgłaszanie do kolejki, strumień zdarzeń, historia, anulowanie, pliki wynikowe (PDF, podgląd, Markdown, Word) i szkic przypadku do biblioteki."""
+"""Audyty: zgłaszanie do kolejki, strumień zdarzeń, historia, anulowanie, pliki wynikowe (PDF, podgląd, Word) i szkic przypadku do biblioteki."""
 import asyncio
 import re
 import time
@@ -75,7 +75,7 @@ async def lista(admin=Depends(dostep.wymagaj_admina)):
 
 
 @router.get("/api/audyty/{nazwa}")
-async def pobierz(nazwa: str, format: str = Query("pdf", pattern="^(pdf|podglad|md|docx)$"), admin=Depends(dostep.wymagaj_admina)):
+async def pobierz(nazwa: str, format: str = Query("pdf", pattern="^(pdf|podglad|docx)$"), admin=Depends(dostep.wymagaj_admina)):
     sciezka = (konfig.AUDYTY / nazwa).resolve()
     if (sciezka.parent != konfig.AUDYTY.resolve() or sciezka.suffix != ".pdf" or not sciezka.is_file()
             or not historia.czy_plik_wlasciciela(admin["id"], nazwa)):
@@ -84,15 +84,10 @@ async def pobierz(nazwa: str, format: str = Query("pdf", pattern="^(pdf|podglad|
     if format == "podglad":   # osadzany w tej samej stronie (okno podglądu), więc zezwalamy na ramkę z własnego źródła
         return FileResponse(sciezka, media_type="application/pdf", headers={
             "Content-Disposition": f'inline; filename="{nazwa}"', "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'"})
-    if format == "md":
-        md = eksport.sciezka_md(nazwa)
-        if not md.is_file():
-            raise HTTPException(404, "Brak źródła Markdown tego audytu (powstał przed dodaniem eksportu).")
-        return FileResponse(md, media_type="text/markdown; charset=utf-8", filename=md.name)
     if format == "docx":
         try:
             docx = await asyncio.to_thread(eksport.docx_dla, nazwa)
         except eksport.BladEksportu as e:
-            raise HTTPException(404 if "Brak źródła" in str(e) else 500, str(e))
+            raise HTTPException(404, str(e))
         return FileResponse(docx, media_type=DOCX, filename=docx.name)
     return FileResponse(sciezka, media_type="application/pdf", filename=sciezka.name)

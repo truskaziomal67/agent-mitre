@@ -182,7 +182,7 @@ class TestLogowanie(PodstawaPrzegladarki):
 
 class TestAudyt(PodstawaPrzegladarki):
     def test_pelny_audyt_historia_podglad_i_pobieranie(self):
-        with mock.patch.object(zadania, "query", sztuczny_agent(opoznienie=0.8, md=True)):
+        with mock.patch.object(zadania, "query", sztuczny_agent(opoznienie=0.8, docx=True)):
             self.zaloguj()
             p = self.strona
             self.wklej_i_uruchom()
@@ -200,8 +200,8 @@ class TestAudyt(PodstawaPrzegladarki):
             pdf = wpis.get_by_role("link", name="PDF", exact=True)
             odp = p.request.get(self.url + pdf.get_attribute("href"))
             self.assertEqual((odp.status, odp.headers["content-type"]), (200, "application/pdf"))
-            md = p.request.get(self.url + wpis.get_by_role("link", name="Markdown").get_attribute("href"))
-            self.assertIn("# Audyt testowy", md.text())
+            expect(wpis.get_by_role("link", name="Word")).to_be_visible()
+            expect(wpis.get_by_role("link", name="Markdown")).to_have_count(0)           # Markdown nie jest już funkcją aplikacji
             wpis.get_by_role("button", name="Podgląd").click()
             expect(p.locator("#podglad-okno")).to_be_visible()
             expect(p.locator("#podglad-tytul")).to_have_text(nazwa)

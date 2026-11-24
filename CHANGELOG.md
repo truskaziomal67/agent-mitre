@@ -3,6 +3,11 @@
 Format: najnowsze na górze. Wersja jest w pliku `WERSJA` i wypisywana w stopce aplikacji oraz w nazwie paczki.
 
 ## Nieopublikowane
+**Pliki wynikowe**
+- Generator audytu nie zapisuje już źródła `.md` w `audtyt/`; usunięto pobieranie Markdown z aplikacji (API `?format=md`, przycisk „Markdown”).
+- Plik Word powstaje od razu przy tworzeniu PDF (obok niego), a aplikacja tylko go wydaje; dla audytów bez pliku Word zwraca komunikat o braku.
+**Interfejs**
+- Opis nowego audytu wymienia także CVE.
 **Ustawienia**
 - Usunięto ustawienie „Limit kosztu jednego audytu” (audyt nie ma już limitu kosztu).
 **Porządek w kodzie**

@@ -139,7 +139,7 @@ class TestPrzebiegIHistoria(Podstawa):
 
 class TestWlasnoscIDostep(Podstawa):
     def test_audyty_sa_prywatne(self):
-        with mock.patch.object(zadania, "query", sztuczny_agent(md=True)), klient() as k1, klient() as k2:
+        with mock.patch.object(zadania, "query", sztuczny_agent(docx=True)), klient() as k1, klient() as k2:
             self.zaloguj(k1, "admin1")
             self.zaloguj(k2, "admin2")
             zid = self.zlec(k1).json()["id"]
@@ -147,12 +147,12 @@ class TestWlasnoscIDostep(Podstawa):
             nazwa = a["pliki"][0]["nazwa"]
             self.assertEqual(len(k1.get("/api/audyty").json()), 1)
             self.assertEqual(k2.get("/api/audyty").json(), [])
-            for url in (f"/api/audyt/{zid}", f"/api/audyt/{zid}/zdarzenia", f"/api/audyty/{nazwa}", f"/api/audyty/{nazwa}?format=md",
+            for url in (f"/api/audyt/{zid}", f"/api/audyt/{zid}/zdarzenia", f"/api/audyty/{nazwa}", f"/api/audyty/{nazwa}?format=docx",
                         f"/api/audyty/{nazwa}?format=podglad", f"/api/audyt/{zid}/szkic-biblioteki"):
                 self.assertEqual(k2.get(url).status_code, 404, url)       # 404, nie 403: nie zdradzamy istnienia cudzych audytów
             self.assertEqual(k2.post(f"/api/audyt/{zid}/anuluj").status_code, 404)
             self.assertEqual(k1.get(f"/api/audyty/{nazwa}").status_code, 200)
-            self.assertEqual(k1.get(f"/api/audyty/{nazwa}?format=md").status_code, 200)
+            self.assertEqual(k1.get(f"/api/audyty/{nazwa}?format=docx").status_code, 200)
 
     def test_bez_logowania_wszystko_zamkniete(self):
         with klient() as k:
@@ -333,32 +333,28 @@ class TestSzkicIEksport(Podstawa):
             self.czekaj(k, zid)
             self.assertEqual(k.get(f"/api/audyt/{zid}/szkic-biblioteki").status_code, 422)
 
-    @unittest.skipUnless(shutil.which("libreoffice"), "brak LibreOffice")
-    def test_eksport_do_worda_i_markdown(self):
-        with mock.patch.object(zadania, "query", sztuczny_agent(md=True)), klient() as k:
+    def test_plik_word_wydawany_a_markdown_usuniety(self):
+        with mock.patch.object(zadania, "query", sztuczny_agent(docx=True)), klient() as k:
             self.zaloguj(k)
             nazwa = self.czekaj(k, self.zlec(k).json()["id"])["pliki"][0]["nazwa"]
-            md = k.get(f"/api/audyty/{nazwa}?format=md")
-            self.assertEqual(md.status_code, 200)
-            self.assertIn("# Audyt testowy", md.text)
             docx = k.get(f"/api/audyty/{nazwa}?format=docx")
             self.assertEqual(docx.status_code, 200)
             self.assertTrue(docx.content.startswith(b"PK"), "to nie jest plik docx")
             self.assertIn("wordprocessingml", docx.headers["content-type"])
-            t0 = time.time()
-            self.assertEqual(k.get(f"/api/audyty/{nazwa}?format=docx").status_code, 200)
-            self.assertLess(time.time() - t0, 2, "drugi eksport powinien wyjść z pamięci podręcznej")
+            self.assertEqual(k.get(f"/api/audyty/{nazwa}?format=md").status_code, 422, "format md nie istnieje")
+            plik = k.get("/api/audyty").json()[0]["pliki"][0]
+            self.assertNotIn("md", plik)
+            self.assertTrue(plik["docx"])
+            self.assertEqual([p.name for p in konfig.AUDYTY.glob("*.md")], [], "do katalogu audytów nie trafia plik .md")
 
-    def test_eksport_starego_audytu_bez_zrodla_markdown(self):
-        with mock.patch.object(zadania, "query", sztuczny_agent(md=False)), klient() as k:
+    def test_audyt_bez_pliku_word_zwraca_komunikat(self):
+        with mock.patch.object(zadania, "query", sztuczny_agent(docx=False)), klient() as k:
             self.zaloguj(k)
             nazwa = self.czekaj(k, self.zlec(k).json()["id"])["pliki"][0]["nazwa"]
-            for fmt in ("md", "docx"):
-                r = k.get(f"/api/audyty/{nazwa}?format={fmt}")
-                self.assertEqual(r.status_code, 404, fmt)
-                self.assertIn("Markdown", r.json()["detail"])
-            lista = k.get("/api/audyty").json()
-            self.assertFalse(lista[0]["pliki"][0]["md"])
+            self.assertFalse(k.get("/api/audyty").json()[0]["pliki"][0]["docx"])      # brak linku Word w interfejsie
+            r = k.get(f"/api/audyty/{nazwa}?format=docx")
+            self.assertEqual(r.status_code, 404)
+            self.assertIn("Brak pliku Word", r.json()["detail"])
 
 
 class TestWyciaganiaTechnikZPdf(unittest.TestCase):

@@ -6,7 +6,7 @@ from aplikacja import konfig
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock, ToolUseBlock
 
 
-def sztuczny_agent(pdf=True, opoznienie=0.0, wyjatek=None, podtyp="success", blad=False, przechwyc=None, md=False):
+def sztuczny_agent(pdf=True, opoznienie=0.0, wyjatek=None, podtyp="success", blad=False, przechwyc=None, docx=False):
     """Zamiennik zadania.query: zwraca asynchroniczny generator wiadomości jak prawdziwy agent."""
     liczba = {"n": 0}
 
@@ -23,8 +23,8 @@ def sztuczny_agent(pdf=True, opoznienie=0.0, wyjatek=None, podtyp="success", bla
         if pdf:
             nazwa = f"2026-11-23-test-{time.time_ns()}.pdf"
             (konfig.AUDYTY / nazwa).write_bytes(b"%PDF-1.4 sztuczny")
-            if md:
-                (konfig.AUDYTY / nazwa).with_suffix(".md").write_text("# Audyt testowy\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nTekst.\n", encoding="utf-8")
+            if docx:
+                (konfig.AUDYTY / nazwa).with_suffix(".docx").write_bytes(b"PK sztuczny docx")
         yield ResultMessage(subtype=podtyp, duration_ms=1, duration_api_ms=1, is_error=blad, num_turns=2, session_id="s",
                             total_cost_usd=0.12, result="Gotowe: audyt zapisany")
     return query

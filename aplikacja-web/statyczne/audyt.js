@@ -230,8 +230,8 @@ function pozycjaHistorii(a) {
   for (const p of a.pliki) {
     const u = "/api/audyty/" + encodeURIComponent(p.nazwa);
     if (noweNazwy.has(p.nazwa)) tytul.append(tworz("span", "nowy", "nowy"));
-    akcje.append(odnosnik("PDF", u, null, "pdf"), przycisk("Podgląd", null, () => otworzPodglad(p.nazwa), "podglad"), odnosnik("Word", u + "?format=docx", null, "word"));
-    if (p.md) akcje.append(odnosnik("Markdown", u + "?format=md", null, "markdown"));
+    akcje.append(odnosnik("PDF", u, null, "pdf"), przycisk("Podgląd", null, () => otworzPodglad(p.nazwa), "podglad"));
+    if (p.docx) akcje.append(odnosnik("Word", u + "?format=docx", null, "word"));
   }
   if (a.pliki.length) akcje.append(przycisk("Do biblioteki", null, () => doBiblioteki(a.id), "biblioteka"));
   if (stanAktywny(a.stan)) akcje.append(przycisk("Pokaż przebieg", null, () => podlaczDoAudytu(a.id, 0), "przebieg"));

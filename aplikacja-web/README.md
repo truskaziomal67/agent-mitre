@@ -25,7 +25,7 @@ niedozwolone, lokalne `claude auth login` na własnym komputerze jest dozwolone)
 - **Powrót:** po odświeżeniu strony widok wraca do trwającego audytu (przebieg odtwarzany od początku). Po restarcie serwera audyty, które trwały, oznaczane są jako „przerwany”.
 - **Historia:** „Moje audyty” w bazie: stan, koszt, czas, pliki, przebieg; każdy widzi tylko własne (cudze dają 404). Istniejące pliki PDF bez właściciela przypisuje twórca:
   `./admin.sh przypisz-audyty <login>` (bez tego nikt ich nie widzi w aplikacji).
-- **Pliki wynikowe:** PDF, podgląd PDF w oknie aplikacji, Markdown (źródło zapisywane obok PDF przez generator) i Word (tworzony na żądanie z Markdown; dla audytów sprzed tej funkcji brak źródła).
+- **Pliki wynikowe:** PDF, podgląd PDF w oknie aplikacji i Word (.docx tworzony od razu przez generator obok PDF; dla audytów bez pliku Word aplikacja zwraca komunikat o braku). Źródło Markdown nie jest zapisywane w `audtyt/`.
 - **Koszt i model:** w Ustawieniach wybierasz model (Sonnet domyślnie, Opus). Aplikacja nie ogranicza kosztu audytu (typowy audyt to ok. 0,5 USD w przeliczeniu na tokeny; Opus kosztuje kilka razy więcej).
 - **Do biblioteki:** z gotowego audytu jednym kliknięciem powstaje szkic przypadku (opis i techniki z tabeli audytu); techniki wskazał agent, więc człowiek je zatwierdza.
 
@@ -104,7 +104,7 @@ Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPat
       konfig.py  dostep.py  srodowisko.py           ścieżki i środowisko · logowanie i limity · kontrola systemu
       agent/        zadania.py (kolejka, uruchamianie agenta) · bramka.py + piaskownica.py (ograniczenia agenta)
       magazyn/      baza.py (konta, sesje, 2FA, kopie) · historia.py · przypadki.py (biblioteka) · ustawienia.py · totp.py
-      dokumenty/    pliki.py (wczytywanie) · eksport.py (Word/Markdown) · audyt_pdf.py (techniki z PDF)
+      dokumenty/    pliki.py (wczytywanie) · eksport.py (plik Word) · audyt_pdf.py (techniki z PDF)
       trasy/        API podzielone tematycznie (konto, audyty, biblioteka, ustawienia, pliki, strony)
     strony/ statyczne/ szablony/                    HTML, CSS i JS (styl.css, motyw.js, wspolne.js, audyt.js, biblioteka.js, ustawienia.js, app.js, logowanie.js), szablon raportu
     testy/  dane/                                   testy · dane lokalne (baza, kopie; poza gitem)

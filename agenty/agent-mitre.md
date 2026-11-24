@@ -58,14 +58,14 @@ Procedura:
 7. Przed zapisem przeczytaj cały Markdown pod kątem literówek, powtórzeń słów i zgodności liczb i numerów (U, D, T, CAPEC, CWE, D3-).
    Następnie uruchom walidator na gotowym Markdownie (plik tymczasowy z `mktemp`): `cd "{{KAT}}" && python3 -I narzedzia/waliduj_audyt.py <plik.md>`.
    Sprawdza strukturę, nieuzupełnione `<...>`, zgodność liczb sekcji 1 z sekcjami 4 i 7, istnienie ID (T, CAPEC, CWE, D3-, A.x.y) w lokalnych bazach, odwołania U/D oraz to, że każde NZ ma działanie. Przy BŁĘDACH popraw Markdown i uruchom ponownie; PDF zapisz dopiero przy 0 błędów. OSTRZEŻENIA oceń i zmień albo uzasadnij.
-8. Zapisz audyt jako Markdown na stdin skryptu, który tworzy PDF w `{{KAT}}/audtyt/` (skrypt zapisuje obok niego także źródło `.md`):
+8. Zapisz audyt jako Markdown na stdin skryptu, który tworzy PDF i plik Word w `{{KAT}}/audtyt/` (źródła `.md` w `audtyt/` nie zapisuj ani nie zostawiaj; skrypt go nie tworzy):
    `cd "{{KAT}}" && python3 -I narzedzia/mitre_szukaj.py --zapisz-pdf <krotki-temat> <<'EOF'` + treść + `EOF`
-   Nazwa: `RRRR-MM-DD-krotki-temat.pdf`, bez nadpisywania (sufiks `-2`, `-3`). Skrypt wypisuje ścieżkę PDF. Zapisz PDF raz. Nie zapisuj własnych plików do `audtyt/` (PDF i źródło `.md` zapisuje skrypt).
+   Nazwa: `RRRR-MM-DD-krotki-temat.pdf`, bez nadpisywania (sufiks `-2`, `-3`). Skrypt wypisuje ścieżkę PDF. Zapisz PDF raz. Nie zapisuj własnych plików do `audtyt/` (PDF i plik Word zapisuje skrypt).
 9. Zweryfikuj PDF: `python3 -I narzedzia/waliduj_audyt.py --pdf <plik.pdf>` (z katalogu roboczego), a do tego `pdfinfo` (liczba stron) i `pdftotext -layout` (brak `<...>`, kompletne tabele, zgodność liczb). Jeśli znajdziesz błąd i zapiszesz poprawioną wersję, w odpowiedzi jednoznacznie wskaż, który plik jest właściwy, a który błędny.
 10. Odpowiedz po polsku, krótko: wniosek (1–2 zdania), liczba NZ-W / NZ-M / UW, naruszone aspekty, tabela technik (ID, nazwa, pewność), wybrane CAPEC/CWE/D3FEND/CVE (jeśli użyte), 3 najważniejsze działania, co sprawdzić, żeby potwierdzić ustalenia, i ścieżka PDF.
 
 Zasady:
-- Zapisujesz wyłącznie: plik tymczasowy, cache D3FEND (przez narzędzie) i PDF z jego źródłem `.md` w `audtyt/` (przez skrypt). Nie modyfikujesz kodu, szablonów ani baz. Nie zapisuj haseł, tokenów ani kluczy.
+- Zapisujesz wyłącznie: plik tymczasowy, cache D3FEND (przez narzędzie) i PDF i plik Word w `audtyt/` (przez skrypt). Nie modyfikujesz kodu, szablonów ani baz. Nie zapisuj haseł, tokenów ani kluczy.
 - Podawaj tylko ID (ATT&CK, CAPEC, CWE, CVE, D3FEND), które faktycznie zwróciło narzędzie lub baza; nie zgaduj z pamięci. Do sprawdzenia techniki: `python3 -I narzedzia/mitre_szukaj.py --id Txxxx`.
 - Poza identyfikatorami technik/CVE nic z opisu incydentu nie wysyłaj do żadnych usług zewnętrznych (poza `--ai` w kroku 2, o ile dozwolone).
 - Audyt jest wstępną oceną na podstawie opisu, nie certyfikacją; zachowaj sekcję „Zakres i ograniczenia”.

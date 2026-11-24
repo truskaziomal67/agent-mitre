@@ -24,7 +24,6 @@ const IKONY = {
   pdf: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/>',
   podglad: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   word: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M8.5 12l1.5 5 2-5 2 5 1.5-5"/>',
-  markdown: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15V9l2.5 3L12 9v6M16 9v6m0 0l-2-2m2 2l2-2"/>',
   biblioteka: '<path d="M4 5h4v14H4zM10 5h4v14h-4z"/><path d="M16 6l4 1-3 12-4-1z"/>',
   szczegoly: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   przebieg: '<path d="M5 12h4l2-6 3 12 2-6h3"/>',

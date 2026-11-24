@@ -76,7 +76,7 @@ def main():
         a = czekaj_stan(k, zid, ("gotowe", "błąd", "bez-pdf", "limit-kosztu", "limit-tur", "anulowany", "przerwany"), 600)
         nowe = sorted({p.name for p in konfig.AUDYTY.glob("*")} - przed)
         wyniki.append(("audyt kończy się stanem „gotowe”", a["stan"] == "gotowe", f"stan={a['stan']}, błąd={a.get('blad')}"))
-        wyniki.append(("powstał PDF i źródło .md", any(n.endswith(".pdf") for n in nowe) and any(n.endswith(".md") for n in nowe), str(nowe)))
+        wyniki.append(("powstał PDF i plik Word, bez źródła .md", any(n.endswith(".pdf") for n in nowe) and any(n.endswith(".docx") for n in nowe) and not any(n.endswith(".md") for n in nowe), str(nowe)))
         wyniki.append(("zapisano koszt i czas w historii", a["koszt"] is not None and a["czas_s"] is not None, f"koszt={a['koszt']}, czas={a['czas_s']} s"))
         kroki = [z for z in a["zdarzenia"] if z["typ"] == "narzedzie"]
         wyniki.append(("agent wykonywał polecenia w piaskownicy (są kroki)", len(kroki) >= 5, f"{len(kroki)} kroków"))

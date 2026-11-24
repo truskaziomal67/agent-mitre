@@ -47,7 +47,7 @@ def _wiersz(r, szczegoly=False):
     pliki = [n for n in json.loads(r["pliki"] or "[]") if (konfig.AUDYTY / n).is_file()]
     czas = round(r["zakonczono"] - r["rozpoczeto"]) if r["zakonczono"] and r["rozpoczeto"] else None
     d = {"id": r["id"], "utworzono": _txt(r["utworzono"]), "stan": r["stan"], "koszt": r["koszt"], "czas_s": czas, "tury": r["tury"],
-         "pliki": [{"nazwa": n, "rozmiar": _rozmiar(n), "md": (konfig.AUDYTY / n).with_suffix(".md").is_file()} for n in pliki],
+         "pliki": [{"nazwa": n, "rozmiar": _rozmiar(n), "docx": (konfig.AUDYTY / n).with_suffix(".docx").is_file()} for n in pliki],
          "skrot": re.sub(r"\s+", " ", (r["opis"] or ""))[:110], "plik_zrodlowy": r["plik_zrodlowy"], "autor": r["admin_login"]}
     if szczegoly:
         d.update(opis=r["opis"], wynik=r["wynik"], blad=r["blad"], opcje=json.loads(r["opcje"] or "{}"),

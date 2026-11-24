@@ -31,7 +31,7 @@ Autostart po zalogowaniu do komputera (opcjonalnie): `./zainstaluj-usluge.sh --w
 ## Jak używać
 1. Zakładka **Audyt**: wklej opis incydentu albo wczytaj plik (.txt, .md, .log, .docx, .pdf), zaznacz opcje, kliknij „Przygotuj audyt”.
    Audyt trwa zwykle 2–4 minuty (ok. 0,5 USD w przeliczeniu na tokeny; przy abonamencie zużywa jego limity). Możesz go anulować, a po odświeżeniu strony wrócisz do trwającego.
-   Gotowe audyty są w „Moich audytach”: PDF, podgląd, Word, Markdown, szczegóły i przycisk „Do biblioteki”. Widzisz tylko własne.
+   Gotowe audyty są w „Moich audytach”: PDF, podgląd, Word, szczegóły i przycisk „Do biblioteki”. Widzisz tylko własne.
 2. Zakładka **Biblioteka przypadków**: Twoja lokalna baza zanonimizowanych incydentów z zatwierdzonymi technikami ATT&CK. Agent szuka w niej podobnych przypadków. Nie wpisuj tu danych
    osobowych ani nazw firm (aplikacja blokuje PESEL, NIP, e-mail, IP, numery kart/kont/telefonów). Własne wpisy możesz zmieniać i usuwać.
 3. Zakładka **Ustawienia**: wygląd (motyw, kolor akcentu, rozmiar tekstu), model agenta, a także konto: zmiana hasła, logowanie dwuskładnikowe (zalecane), aktywne sesje i Twoja aktywność.
