@@ -195,7 +195,7 @@ class TestAudyt(PodstawaPrzegladarki):
             wpis = p.locator("#lista li").first
             expect(wpis).to_contain_text("Pracownik księgowości")
             expect(wpis).to_contain_text("Gotowe")
-            expect(wpis).to_contain_text("$0.12")
+            expect(wpis).not_to_contain_text("$")                                  # koszt audytu nie jest pokazywany
             nazwa = next(Path(self.audyty.name).glob("*.pdf")).name
             pdf = wpis.get_by_role("link", name="PDF", exact=True)
             odp = p.request.get(self.url + pdf.get_attribute("href"))

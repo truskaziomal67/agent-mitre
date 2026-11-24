@@ -156,7 +156,7 @@ function podlaczDoAudytu(id, odSekundy) {
     else if (z.typ === "kolejka") ustawStan(`W kolejce: pozycja ${z.pozycja}. Agent pracuje nad innym audytem.`, "praca");
     else if (z.typ === "narzedzie") { dopiszKrok("", `[${z.t}s] ${z.nazwa}: ${z.wejscie}`); ustawStan("Agent pracuje: " + z.nazwa, "praca"); ustawEtap(etapKroku(z.wejscie)); }
     else if (z.typ === "tekst") dopiszKrok("znacznik", z.tekst);
-    else if (z.typ === "wynik") { pokazWynik(z.tekst, z.blad); dopiszKrok(z.blad ? "blad" : "znacznik", `Koniec pracy agenta (tury: ${z.tury}, koszt ok. $${(z.koszt ?? 0).toFixed(2)}).`); }
+    else if (z.typ === "wynik") { pokazWynik(z.tekst, z.blad); dopiszKrok(z.blad ? "blad" : "znacznik", `Koniec pracy agenta (tury: ${z.tury}).`); }
     else if (z.typ === "blad") { dopiszKrok("blad", z.tekst); pokazWynik(z.tekst, true); }
     else if (z.typ === "koniec") { zakonczony = true; es.close(); koniecAudytu(z); }
   };
@@ -224,7 +224,6 @@ function pozycjaHistorii(a) {
   const tytul = tworz("strong", "tytul-audytu", a.skrot || a.plik_zrodlowy || ("Audyt z " + a.utworzono));
   const meta = tworz("div", "meta-audytu");
   meta.append(tworz("small", "", a.utworzono), etykietaStanu(a.stan));
-  if (a.koszt != null) meta.append(tworz("small", "", "$" + a.koszt.toFixed(2)));
   if (a.czas_s != null) meta.append(tworz("small", "", czasLudzki(a.czas_s)));
   li.append(tytul, meta);
   const akcje = tworz("div", "akcje-audytu");
@@ -279,7 +278,6 @@ async function otworzSzczegoly(id) {
   tresc.textContent = "";
   const meta = tworz("div", "meta-audytu");
   meta.append(etykietaStanu(a.stan));
-  if (a.koszt != null) meta.append(tworz("small", "", "koszt ok. $" + a.koszt.toFixed(2)));
   if (a.czas_s != null) meta.append(tworz("small", "", czasLudzki(a.czas_s)));
   if (a.tury != null) meta.append(tworz("small", "", a.tury + " tur"));
   if (a.opcje && a.opcje.model) meta.append(tworz("small", "", "model: " + a.opcje.model));
