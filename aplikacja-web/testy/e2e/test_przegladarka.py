@@ -556,6 +556,24 @@ class TestWidokiINawigacja(PodstawaPrzegladarki):
         self.assertIn("techniki_siem", prompt)
         self.assertIn("T1110.001", prompt)
 
+    def test_siem_pomija_skany_zgodnosci_domyslnie(self):
+        przyklad = (APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson").read_text(encoding="utf-8").splitlines()[0]
+        sca = [przyklad.replace('"id":"5710"', f'"id":"1900{i}"').replace('"groups":["syslog","sshd","authentication_failed","invalid_login"]', '"groups":["sca"]')
+               .replace('"id":"176371610017.30051"', f'"id":"sca-{i}"') for i in range(3)]
+        przyklad_pelny = (APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            plik = Path(tmp) / "z-sca.ndjson"
+            plik.write_text(przyklad_pelny.rstrip("\n") + "\n" + "\n".join(sca) + "\n", encoding="utf-8")
+            self.zaloguj()
+            p = self.strona
+            p.click("#z-siem")
+            expect(p.locator("#siem-bez-sca")).to_be_checked()                       # domyślnie włączone
+            p.set_input_files("#siem-plik-wejscie", str(plik))
+            expect(p.locator("#siem-lista li")).to_have_count(16)                    # 19 w pliku, 3 skany pominięte
+            expect(p.locator("#siem-info")).to_contain_text("pominięto 3 alertów skanu zgodności")
+            p.uncheck("#siem-bez-sca")                                               # plik jest w pamięci: filtr działa od razu
+            expect(p.locator("#siem-lista li")).to_have_count(19)
+
     def test_siem_opis_zerowany_po_wyczyszczeniu_pola(self):
         przyklad = APP / "testy" / "dane" / "wazuh-alerty-przyklad.ndjson"
         self.zaloguj()

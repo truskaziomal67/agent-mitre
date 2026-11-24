@@ -332,6 +332,7 @@ class TestTrasySiem(Podstawa):
         z = ix.zadania[0]
         self.assertEqual(z["sciezka"], "/wazuh-alerts-*/_search")
         self.assertTrue(z["naglowki"]["Authorization"].startswith("Basic "))
+        self.assertEqual(z["cialo"]["query"]["bool"]["must_not"], [{"term": {"rule.groups": "sca"}}])      # domyślnie bez skanów zgodności
         filtry = z["cialo"]["query"]["bool"]["filter"]
         zakres = filtry[0]["bool"]["should"][0]["range"]["timestamp"]
         oczek = datetime.strptime("2026-11-21T09:00", "%Y-%m-%dT%H:%M").astimezone().astimezone(timezone.utc).isoformat(timespec="seconds")
@@ -454,3 +455,17 @@ class TestTechnikiSiemWAudycie(Podstawa):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPominiecieSca(unittest.TestCase):
+    """Skany zgodności (grupa sca) zalewają listę po podłączeniu nowego agenta, więc domyślnie są pomijane w zapytaniu."""
+    OD = datetime(2026, 11, 21, 9, 0).astimezone()
+    DO = datetime(2026, 11, 21, 12, 0).astimezone()
+
+    def test_zapytanie_domyslnie_wyklucza_sca(self):
+        ciało = wazuh.zapytanie(self.OD, self.DO, "web01", 5)
+        self.assertEqual(ciało["query"]["bool"]["must_not"], [{"term": {"rule.groups": "sca"}}])
+
+    def test_zapytanie_z_sca_gdy_uzytkownik_chce(self):
+        ciało = wazuh.zapytanie(self.OD, self.DO, None, 0, bez_sca=False)
+        self.assertNotIn("must_not", ciało["query"]["bool"])

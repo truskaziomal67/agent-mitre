@@ -2,7 +2,7 @@
 /* Zakładka „Z SIEM” w widoku Audyt: alerty Wazuha (z Indexera albo z pliku JSON) -> wybór alertów -> opis incydentu w polu tekstowym.
    Aplikacja tylko czyta dane z SIEM. Maskowanie i budowanie opisu robi serwer (/api/siem/*), tutaj jest wyłącznie interfejs. */
 const SIEM_MAKS_ALERTOW = 500;
-let siemAlerty = [], siemZaznaczone = new Set(), siemStanSprawdzony = false, siemSkonfigurowany = false;
+let siemSurowe = {}, siemAlerty = [], siemZaznaczone = new Set(), siemStanSprawdzony = false, siemSkonfigurowany = false;
 
 const siemLokalnie = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);   // wartość dla datetime-local
 function siemDomyslnyZakres() {
@@ -47,10 +47,18 @@ function wejdzWSiem() {          // wywoływane przez audyt.js po przełączeniu
 }
 
 /* ---------- pobieranie alertów ---------- */
+const siemJestSca = (a) => (a.grupy || []).includes("sca");
 function siemZaladuj(d, zrodloOpis) {
-  siemAlerty = d.alerty || [];
+  siemSurowe = { d, zrodloOpis };
+  siemPokaz();
+}
+function siemPokaz() {
+  const { d, zrodloOpis } = siemSurowe;
+  const wszystkie = d.alerty || [];
+  siemAlerty = $("siem-bez-sca").checked ? wszystkie.filter((a) => !siemJestSca(a)) : wszystkie;
   siemZaznaczone = new Set(siemAlerty.map((a) => a.id));
   const uwagi = [];
+  if (siemAlerty.length < wszystkie.length) uwagi.push(`pominięto ${wszystkie.length - siemAlerty.length} alertów skanu zgodności (SCA)`);
   if (d.pominieto) uwagi.push(`pominięto ${d.pominieto} nieczytelnych pozycji`);
   if (d.ucieto) uwagi.push("lista została ucięta do limitu");
   if (!siemAlerty.length) { siemInfo(`Nie znaleziono alertów (${zrodloOpis}).`, false); $("siem-wyniki").classList.add("ukryte"); return; }
@@ -65,7 +73,7 @@ $("siem-pobierz").addEventListener("click", async () => {
   $("siem-pobierz").disabled = true; siemInfo("Pobieranie alertów…", false);
   try {
     const r = await api("/api/siem/wazuh/alerty", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ od, do: do_, host: $("siem-host").value.trim() || null, min_waga: Number($("siem-waga").value) }) });
+      body: JSON.stringify({ od, do: do_, host: $("siem-host").value.trim() || null, min_waga: Number($("siem-waga").value), bez_sca: $("siem-bez-sca").checked }) });
     if (!r.ok) { siemInfo(await komunikatBledu(r), true); return; }
     siemZaladuj(await r.json(), "Wazuh");
   } catch (e) {
@@ -89,6 +97,12 @@ const siemStrefa = $("siem-strefa");
 ["dragenter", "dragover"].forEach((z) => siemStrefa.addEventListener(z, (e) => { e.preventDefault(); siemStrefa.classList.add("nad"); }));
 ["dragleave", "drop"].forEach((z) => siemStrefa.addEventListener(z, (e) => { e.preventDefault(); siemStrefa.classList.remove("nad"); }));
 siemStrefa.addEventListener("drop", (e) => siemWczytajPlik(e.dataTransfer.files[0]));
+
+$("siem-bez-sca").addEventListener("change", () => {
+  if (!siemSurowe.d) return;
+  if (siemZrodlo() === "plik") siemPokaz();          // plik mamy w pamięci: filtrujemy od razu
+  else siemInfo("Zmieniono filtr skanów zgodności: pobierz alerty ponownie.", false);
+});
 
 /* ---------- lista alertów i wybór ---------- */
 function siemZnacznikTechniki(t) {

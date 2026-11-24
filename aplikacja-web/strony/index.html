@@ -84,6 +84,11 @@
                 <label class="siem-radio"><input type="radio" name="siem-zrodlo" id="siem-z-plik" value="plik"> Plik JSON z alertami</label>
               </div>
 
+              <label class="opcja siem-sca">
+                <input type="checkbox" id="siem-bez-sca" checked>
+                <div><b>Pomiń skany zgodności (CIS/SCA)</b><span>Nowy agent wysyła setki alertów o konfiguracji systemu (grupa sca). To audyt konfiguracji, a nie incydent, więc domyślnie nie trafiają do opisu.</span></div>
+              </label>
+
               <div id="siem-wazuh">
                 <p class="pusto" id="siem-wazuh-stan" role="status">Sprawdzanie połączenia z Wazuh…</p>
                 <div class="siem-pola">

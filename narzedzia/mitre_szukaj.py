@@ -103,6 +103,31 @@ def to_html(md):
     return f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{''.join(out)}</body></html>"
 
 
+def trzymaj_z_tabela(xml, glebokosc=2):
+    """Akapity (do `glebokosc` kolejnych) bezpośrednio przed tabelą dostają „trzymaj z następnym”, a razem z nimi, przez styl nagłówka,
+    także nagłówek sekcji. Bez tego krótka tabela (której nie wolno dzielić) przechodzi w całości na następną stronę,
+    a nagłówek i zdanie wprowadzające zostają same na dole poprzedniej. Zwraca (xml, definicje nowych stylów)."""
+    sekcja = re.search(r"<office:automatic-styles>.*?</office:automatic-styles>", xml, re.S)
+    wlasne = set(re.findall(r'<style:style style:name="([^"]+)" style:family="paragraph"', sekcja.group(0) if sekcja else ""))
+    uzyte = set()
+
+    def zamien(m):
+        znacznik, nazwa, reszta, tresc = m.group(1), m.group(2), m.group(3), m.group(4)
+        if nazwa in wlasne or nazwa.startswith("KeepNext_"):   # style własne dokumentu nie mają jawnego rodzica do dziedziczenia
+            return m.group(0)
+        uzyte.add(nazwa)
+        return f'<text:{znacznik} text:style-name="KeepNext_{nazwa}"{reszta}>{tresc}</text:{znacznik}>'
+
+    # akapit/nagłówek zaraz przed tabelą albo przed już oznaczonym akapitem (łańcuch o długości `glebokosc`)
+    wzorzec = re.compile(r'<text:(p|h) text:style-name="([^"]+)"([^>/]*)>((?:(?!</text:(?:p|h)>).)*)</text:\1>'
+                         r'(?=<table:table |<text:[ph] text:style-name="KeepNext_)', re.S)
+    for _ in range(glebokosc):
+        xml = wzorzec.sub(zamien, xml)
+    definicje = "".join(f'<style:style style:name="KeepNext_{n}" style:family="paragraph" style:parent-style-name="{n}">'
+                        '<style:paragraph-properties fo:keep-with-next="always"/></style:style>' for n in sorted(uzyte))
+    return xml, definicje
+
+
 def zapisz_pdf(temat):
     slug = re.sub(r"[^a-z0-9-]+", "-", temat.lower()).strip("-") or "audyt"
     md = sys.stdin.read()
@@ -132,6 +157,8 @@ def zapisz_pdf(temat):
                                   '<style:style style:name="WierszKeep" style:family="table-row">'
                                   '<style:table-row-properties fo:keep-together="always"/></style:style></office:automatic-styles>', 1)
                     x = x.replace("<table:table-row>", '<table:table-row table:style-name="WierszKeep">')
+                    x, nowe_style = trzymaj_z_tabela(x)       # nagłówek i wprowadzenie nie zostają same na dole strony, gdy tabela przechodzi dalej
+                    x = x.replace("</office:automatic-styles>", nowe_style + "</office:automatic-styles>", 1)
                     # tabela mieszcząca się na jednej stronie nie jest dzielona (przechodzi w całości na następną stronę);
                     # dłuższa niż strona dzieli się między wierszami, z powtórzonym nagłówkiem na każdej stronie
                     def blokuj(m):

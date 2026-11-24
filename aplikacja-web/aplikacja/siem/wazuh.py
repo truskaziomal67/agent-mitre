@@ -187,15 +187,19 @@ def stan():
     return {"skonfigurowany": bool(k), "host": urlparse(k["url"]).hostname if k else None}
 
 
-def zapytanie(od: datetime, do: datetime, host=None, min_waga=7, rozmiar=MAKS_ZAPYTANIE):
-    """Ciało zapytania OpenSearch: alerty z zakresu czasu (timestamp lub @timestamp), waga >= min_waga, opcjonalnie agent.name."""
+def zapytanie(od: datetime, do: datetime, host=None, min_waga=7, rozmiar=MAKS_ZAPYTANIE, bez_sca=True):
+    """Ciało zapytania OpenSearch: alerty z zakresu czasu (timestamp lub @timestamp), waga >= min_waga, opcjonalnie agent.name.
+    bez_sca: pomija grupę `sca` (skany zgodności CIS: nowy agent wysyła ich setki, a to audyt konfiguracji, nie incydent)."""
     zakres = {"gte": od.astimezone(timezone.utc).isoformat(timespec="seconds"),
               "lte": do.astimezone(timezone.utc).isoformat(timespec="seconds"), "format": "strict_date_optional_time"}
     filtry = [{"bool": {"should": [{"range": {"timestamp": zakres}}, {"range": {"@timestamp": zakres}}], "minimum_should_match": 1}},
               {"range": {"rule.level": {"gte": int(min_waga)}}}]
     if host:
         filtry.append({"term": {"agent.name": host}})
-    return {"size": min(int(rozmiar), MAKS_ZAPYTANIE), "query": {"bool": {"filter": filtry}},
+    warunek = {"filter": filtry}
+    if bez_sca:
+        warunek["must_not"] = [{"term": {"rule.groups": "sca"}}]
+    return {"size": min(int(rozmiar), MAKS_ZAPYTANIE), "query": {"bool": warunek},
             "sort": [{"timestamp": {"order": "asc", "unmapped_type": "date"}}],
             "_source": ["id", "timestamp", "@timestamp", "agent.name", "rule", "data", "full_log"]}
 
@@ -214,7 +218,7 @@ def _otwieracz(weryfikuj_tls):
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), _BezPrzekierowan(), urllib.request.HTTPSHandler(context=ctx))
 
 
-def pobierz_alerty(od: datetime, do: datetime, host=None, min_waga=7):
+def pobierz_alerty(od: datetime, do: datetime, host=None, min_waga=7, bez_sca=True):
     """Zapytanie do Wazuh Indexera -> {alerty, pominieto, ucieto}. Błędy: BladSiem 503 (brak konfiguracji), 502 (połączenie, TLS,
     poświadczenia, odpowiedź). Komunikaty nie zawierają adresu, poświadczeń ani treści odpowiedzi serwera."""
     k = konfiguracja()
@@ -222,7 +226,7 @@ def pobierz_alerty(od: datetime, do: datetime, host=None, min_waga=7):
         raise BladSiem("Wazuh Indexer nie jest skonfigurowany (zmienne MITRE_WAZUH_URL, MITRE_WAZUH_UZYTKOWNIK, MITRE_WAZUH_HASLO).", 503)
     tozsamosc = base64.b64encode(f"{k['uzytkownik']}:{k['haslo']}".encode()).decode()
     zad = urllib.request.Request(f"{k['url']}/{INDEKS}/_search", method="POST",
-                                 data=json.dumps(zapytanie(od, do, host, min_waga)).encode(),
+                                 data=json.dumps(zapytanie(od, do, host, min_waga, bez_sca=bez_sca)).encode(),
                                  headers={"Content-Type": "application/json", "Accept": "application/json", "Authorization": f"Basic {tozsamosc}"})
     try:
         with _otwieracz(k["weryfikuj_tls"]).open(zad, timeout=TIMEOUT_S) as odp:

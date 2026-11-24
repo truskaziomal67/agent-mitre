@@ -68,6 +68,7 @@ class ZapytanieWazuh(BaseModel):
     do_: str = Field(alias="do", pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
     host: str | None = Field(default=None, max_length=200)
     min_waga: int = Field(default=7, ge=0, le=15)
+    bez_sca: bool = True          # pomiń skany zgodności (grupa sca)
 
 
 def _blad(e: wazuh.BladSiem):
@@ -118,7 +119,7 @@ async def z_wazuha(z: ZapytanieWazuh, admin=Depends(dostep.limit("siem_wazuh", 3
         raise HTTPException(422, "Zakres czasu może obejmować najwyżej 7 dni.")
     host = (z.host or "").strip() or None
     try:
-        wynik = await asyncio.to_thread(wazuh.pobierz_alerty, od, do, host, z.min_waga)
+        wynik = await asyncio.to_thread(wazuh.pobierz_alerty, od, do, host, z.min_waga, z.bez_sca)
     except wazuh.BladSiem as e:
         raise _blad(e) from None
     baza.zapisz_zdarzenie(admin, "siem_import", f"źródło=wazuh; alertów={len(wynik['alerty'])}; ucięto={'tak' if wynik['ucieto'] else 'nie'}")
