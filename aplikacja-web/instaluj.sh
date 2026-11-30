@@ -26,7 +26,7 @@ else (cd .. && python3 -I narzedzia/baza_wiedzy.py --aktualizuj); fi
 
 echo; echo "== 4/5 Konto administratora =="
 if [ "$BEZ_KONTA" = 1 ]; then echo "pominięto (--bez-konta)"
-elif python3 -I -c "import sys; sys.path.insert(0,'.'); import baza; sys.exit(0 if baza.liczba_adminow() else 1)"; then echo "konto już istnieje (./admin.sh lista)"
+elif python3 -I -c "import sys; sys.path.insert(0,'.'); from aplikacja.magazyn import baza; sys.exit(0 if baza.liczba_adminow() else 1)"; then echo "konto już istnieje (./admin.sh lista)"
 else
   read -r -p "Login administratora (małe litery, cyfry, . - _): " LOGIN
   ./admin.sh dodaj "$LOGIN"

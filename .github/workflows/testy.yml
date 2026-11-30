@@ -1,4 +1,4 @@
-# Testy przy każdym pushu i pull requeście (konfiguracja gotowa; repozytorium nie ma jeszcze zdalnego serwera, więc nie była uruchamiana).
+# Testy przy każdym pushu i pull requeście.
 name: testy
 on: [push, pull_request]
 jobs:

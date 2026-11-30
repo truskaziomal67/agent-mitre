@@ -18,7 +18,6 @@ Pewność jest heurystyczna (patrz ocen_pewnosc) - to podpowiedź dla analityka,
 """
 import argparse
 import collections
-import datetime
 import json
 import math
 import os
@@ -29,7 +28,6 @@ from pathlib import Path
 
 # Baza ATT&CK (STIX) jest materiałem koła cyber i tylko ją czytamy; ścieżkę można nadpisać zmienną MITRE_DANE.
 DANE = Path(os.environ.get("MITRE_DANE") or Path(__file__).resolve().parents[2] / "dane" / "enterprise-attack.json")   # kolo_cyber/dane
-RAPORTY = Path(__file__).resolve().parent.parent / "raporty"
 
 KOLEJNOSC = [
     "reconnaissance", "resource-development", "initial-access", "execution", "persistence",
@@ -660,42 +658,6 @@ def raport_md(baza, w):
     return "\n".join(L)
 
 
-def slug(nazwa):
-    """Bezpieczna nazwa katalogu z nazwy klienta (bez polskich znaków, tylko a-z0-9-)."""
-    s = re.sub(r"[^a-z0-9]+", "-", norm(nazwa)).strip("-")
-    if not s:
-        raise ValueError("nazwa klienta nie zawiera liter ani cyfr")
-    return s[:60]
-
-
-def zapisz_dla_klienta(baza, w, tekst, klient, korzen=None, pdf=False):
-    """Zapisuje raport (MD), wersję dla klienta (DOCX, opcjonalnie PDF), warstwę Navigator i opis wejściowy w raporty/<klient>/RRRR-MM-DD-vN-*.
-    Kolejne uruchomienia tego samego dnia dostają wyższy numer wersji (nic nie jest nadpisywane)."""
-    kat = Path(RAPORTY if korzen is None else korzen) / slug(klient)
-    kat.mkdir(parents=True, exist_ok=True)
-    data = datetime.date.today().isoformat()
-    n = 1
-    while (kat / f"{data}-v{n}-raport.md").exists():
-        n += 1
-    baza_nazwy = kat / f"{data}-v{n}"
-    w = {**w, "klient": klient.strip(), "data": data, "wersja": n}
-    sciezki = {"raport": Path(f"{baza_nazwy}-raport.md"), "docx": Path(f"{baza_nazwy}-raport.docx"),
-               "navigator": Path(f"{baza_nazwy}-navigator.json"), "opis": Path(f"{baza_nazwy}-opis.txt")}
-    sciezki["raport"].write_text(raport_md(baza, w) + "\n", encoding="utf-8")
-    sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I nie dodaje katalogu skryptu
-    import raport_docx
-    sciezki["docx"].write_bytes(raport_docx.buduj(baza, w))
-    if pdf:  # PDF z tego samego DOCX przez LibreOffice; brak soffice nie przerywa zapisu pozostałych plików
-        wynik_pdf = raport_docx.docx_do_pdf(sciezki["docx"])
-        if wynik_pdf:
-            sciezki["pdf"] = wynik_pdf
-        else:
-            print("[PDF] pominięto: brak LibreOffice (soffice) albo konwersja się nie powiodła; plik DOCX zapisano.", file=sys.stderr)
-    sciezki["navigator"].write_text(json.dumps(warstwa_navigator(baza, w, f"{klient.strip()} {data}"), ensure_ascii=False, indent=1), encoding="utf-8")
-    sciezki["opis"].write_text(tekst.strip() + "\n", encoding="utf-8")
-    return sciezki
-
-
 def warstwa_navigator(baza, w, nazwa="Mapowanie incydentu"):
     techniki = []
     for x in w["techniki"]:
@@ -717,10 +679,6 @@ def main():
     p.add_argument("-o", "--wyjscie", help="zapisz raport do pliku")
     p.add_argument("--json", action="store_true", help="wynik w JSON zamiast Markdown")
     p.add_argument("--navigator", metavar="PLIK", help="zapisz warstwę dla ATT&CK Navigator")
-    p.add_argument("--klient", metavar="NAZWA", help="zapisz w raporty/<klient>/RRRR-MM-DD-vN-* (raport MD, wersja DOCX i PDF dla klienta, Navigator, opis)")
-    p.add_argument("--bez-pdf", action="store_true", help="z --klient: nie twórz PDF (domyślnie powstaje, jeśli jest LibreOffice)")
-    p.add_argument("--tlumacz", action="store_true", help="z --klient: przetłumacz opisy detekcji i mitygacji z bazy ATT&CK na polski "
-                   "(wysyła do modelu tylko publiczne teksty z bazy, nie opis klienta; używa --model)")
     p.add_argument("--ai", action="store_true", help="oceń kandydatów modelem (claude -p); wysyła opis do API Anthropic")
     p.add_argument("--model", default="sonnet", help="model dla --ai (domyślnie sonnet)")
     a = p.parse_args()
@@ -735,16 +693,6 @@ def main():
         p.error("podaj opis, -f plik albo przekaż tekst na stdin")
     if not tekst.strip():
         p.error("pusty opis")
-    if a.klient and (a.wyjscie or a.json or a.navigator):
-        p.error("--klient zapisuje pliki sam; nie łącz z -o, --json ani --navigator")
-    if a.tlumacz and not a.klient:
-        p.error("--tlumacz wymaga --klient (tłumaczenie trafia do raportu DOCX/PDF)")
-    if a.klient:
-        try:
-            slug(a.klient)
-        except ValueError as e:
-            p.error(str(e))
-
     baza = Baza()
     if a.ai:
         sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I nie dodaje katalogu skryptu
@@ -758,21 +706,6 @@ def main():
             w = analizuj(baza, tekst, a.n, a.platforma)
     else:
         w = analizuj(baza, tekst, a.n, a.platforma)
-    if a.tlumacz:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I nie dodaje katalogu skryptu
-        import tlumaczenie
-        teksty = tlumaczenie.zbierz_teksty(w)
-        print(f"[TŁUM] tłumaczę {len(teksty)} tekstów z bazy ATT&CK modelem {a.model} (opis klienta nie jest wysyłany)...", file=sys.stderr)
-        try:
-            slownik, z_cache, brak = tlumaczenie.tlumacz(teksty, a.model)
-            w = {**w, "tlumaczenia": slownik, "tlumaczenie_model": a.model}
-            print(f"[TŁUM] gotowe: {len(slownik)} tłumaczeń ({z_cache} z cache), pozostało po angielsku: {brak}", file=sys.stderr)
-        except RuntimeError as e:
-            print(f"[TŁUM] błąd: {e}. Części z bazy ATT&CK zostaną po angielsku.", file=sys.stderr)
-    if a.klient:
-        for rodzaj, sc in zapisz_dla_klienta(baza, w, tekst, a.klient, pdf=not a.bez_pdf).items():
-            print(f"{rodzaj:<10}{sc}")
-        return
     if a.navigator:
         Path(a.navigator).write_text(json.dumps(warstwa_navigator(baza, w), ensure_ascii=False, indent=1), encoding="utf-8")
     wyj = json.dumps(w, ensure_ascii=False, indent=1) if a.json else raport_md(baza, w)

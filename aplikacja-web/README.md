@@ -111,8 +111,7 @@ i nigdy nie rusza `audtyt/`, `aplikacja-web/dane/`, `.venv`, pobranych baz ani e
     ../testy.sh --e2e           # dodatkowo 22 testy w prawdziwej przeglądarce (Playwright; pip install -r requirements-dev.txt, python -m playwright install chromium)
     .venv/bin/python testy/integracyjne/sprawdz_piaskownice.py [--ai]   # prawdziwy agent: izolacja piaskownicy, KOSZTUJE kilka centów
     .venv/bin/python testy/integracyjne/pelny_audyt.py                   # prawdziwy agent: pełny audyt + anulowanie, KOSZTUJE ok. 0,5 USD
-Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPath .githooks`) uruchamia szybkie testy przed każdym commitem; konfiguracja CI jest w `../.github/workflows/testy.yml`
-(nie była uruchamiana, bo repozytorium nie ma zdalnego serwera).
+Hak `git` (`../.githooks/pre-commit`, włączony przez `git config core.hooksPath .githooks`) uruchamia szybkie testy przed każdym commitem; konfiguracja CI jest w `../.github/workflows/testy.yml`.
 
 ## Układ plików
     serwer.py  admin.py  sprawdz_srodowisko.py     wejścia (uruchamiane z powłoki: uruchom.sh, admin.sh, instaluj.sh)

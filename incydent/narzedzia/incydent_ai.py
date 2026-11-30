@@ -14,7 +14,6 @@ import subprocess
 import sys
 
 import incydent_raport as r
-import raport_docx as docx
 
 SYSTEM = """Jesteś analitykiem SOC/DFIR, który mapuje opisy incydentów na MITRE ATT&CK Enterprise.
 Odpowiadasz WYŁĄCZNIE jednym obiektem JSON, bez markdown i bez komentarza poza JSON.
@@ -57,6 +56,23 @@ Format: {"rekomendacje": [{"nazwa": "...", "uzasadnienie": "...", "cytat": "..."
 
 POZIOMY = ["niska", "średnia", "wysoka"]
 WYNIK_Z_PEWNOSCI = {"wysoka": 2.5, "średnia": 1.5, "niska": 0.8}
+
+
+WAGA_PEWNOSCI = {"wysoka": 3, "średnia": 2, "niska": 1}
+
+
+def rekomendacje(tech):
+    """Mitygacje zagregowane po technikach z PEŁNYCH list z bazy: [(nazwa, [ID technik], opis)].
+    Kolejność: liczba technik, które ograniczają; przy remisie suma wag pewności tych technik; potem alfabetycznie.
+    Opis pochodzi od pierwszej techniki z listy (dla techniki główne są posortowane od najmocniejszej)."""
+    agg = {}
+    for x in tech:
+        for m in x["mitygacje_wszystkie"]:
+            wpis = agg.setdefault(m["nazwa"], [m["nazwa"], [], m["opis"], 0])
+            if x["id"] not in wpis[1]:
+                wpis[1].append(x["id"])
+                wpis[3] += WAGA_PEWNOSCI.get(x.get("pewnosc"), 1)
+    return [(n, ids, o) for n, ids, o, _ in sorted(agg.values(), key=lambda a: (-len(a[1]), -a[3], a[0]))]
 
 
 def _opis_kandydata(baza, x):
@@ -133,7 +149,7 @@ def _sprawdz_cytat(obserwacje, cytat):
 
 
 def zbuduj_prompt_rekomendacji(tekst, kandydaci):
-    """kandydaci: [(nazwa, [ID technik], opis)] z raport_docx.rekomendacje."""
+    """kandydaci: [(nazwa, [ID technik], opis)] z rekomendacje."""
     lista = "\n".join(f"{n} | dotyczy: {', '.join(ids)} | {o[:160]}" for n, ids, o in kandydaci)
     return (f"Kandydaci (nazwa | techniki z raportu, które ograniczają | opis):\n{lista}\n\n"
             f"<opis_incydentu>\n{tekst.strip()}\n</opis_incydentu>")
@@ -144,7 +160,7 @@ def wybierz_rekomendacje(tekst, obserwacje, glowne, model="sonnet"):
     Walidacja: nazwa musi być na liście kandydatów (normalizowana do kanonicznej), bez powtórzeń, najwyżej
     MAKS_REKOMENDACJI_AI; cytat musi być dosłowny w opisie (inaczej jest usuwany, a rekomendacja zostaje).
     Błąd wywołania modelu to RuntimeError."""
-    kandydaci = docx.rekomendacje(glowne)
+    kandydaci = rekomendacje(glowne)
     odp = wywolaj_model(zbuduj_prompt_rekomendacji(tekst, kandydaci), model, system=SYSTEM_REK)
     wpisy = odp.get("rekomendacje") if isinstance(odp, dict) else None
     po_nazwie = {_n(n): n for n, _, _ in kandydaci}
