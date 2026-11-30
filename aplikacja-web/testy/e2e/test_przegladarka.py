@@ -61,6 +61,7 @@ class PodstawaPrzegladarki(unittest.TestCase):
         cls.port = wolny_port()
         cls.url = f"http://127.0.0.1:{cls.port}"
         cls.audyty = tempfile.TemporaryDirectory()
+        cls.bazy = tempfile.TemporaryDirectory()
         cls.stosy = [mock.patch.object(konfig, "PORT", cls.port), mock.patch.object(konfig, "AUDYTY", Path(cls.audyty.name)),
                      mock.patch.dict(os.environ, {"MITRE_PIASKOWNICA": "wylaczona"})]
         for s in cls.stosy:
@@ -84,10 +85,13 @@ class PodstawaPrzegladarki(unittest.TestCase):
         for s in reversed(cls.stosy):
             s.stop()
         cls.audyty.cleanup()
+        cls.bazy.cleanup()
 
     def setUp(self):
-        if baza.SCIEZKA.exists():
-            baza.SCIEZKA.unlink()
+        # osobna baza na każdy test: serwer może jeszcze obsługiwać żądania z poprzedniego, a usunięcie otwartej bazy kończy się błędem SQLite
+        podmiana = mock.patch.object(baza, "SCIEZKA", Path(self.bazy.name) / f"{self.id()}.db")
+        podmiana.start()
+        self.addCleanup(podmiana.stop)
         dostep.zresetuj_limity()
         zadania.ZADANIA.clear()
         zadania.KOLEJKA.clear()
